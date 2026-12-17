@@ -242,6 +242,9 @@ table td,table th{border-color:var(--line)}
 .cl-table h3{margin:0 0 6px;font-size:15px}
 .cl-line{display:flex;justify-content:space-between;gap:9px;border-bottom:1px dotted #d1d5db;min-height:23px}
 .cl-line b{white-space:nowrap}
+.cl-totals{display:grid;grid-template-columns:1fr 1fr 1.18fr;gap:14px}
+.classic-paper .cl-totals .cl-line{border-bottom:0}
+.classic-paper .cl-totals>div:last-child{text-align:left}
 .cl-ded{display:grid;grid-template-columns:1fr 1fr;column-gap:13px}
 .cl-totals{margin-top:12px}
 .classic-paper footer{font-size:11px;margin-top:15px;color:#4b5563}
@@ -1104,10 +1107,11 @@ function observeInterface(){
  syncInterface()
 }
 
-const classicHeaders={org:'Employer',name:'Employee name',code:'Employee code',role:'Designation',month:'Salary month',days:'Paid days',scale:'Pay band',gp:'Grade pay',bank:'Bank name',account:'Bank account',pan:'PAN'};
-const classicEarn={basic:'Basic salary',dp:'DP',da:'DA',hra:'HRA',med:'Medical allowance',conv:'Conveyance allowance',extra:'Other earnings',ir:'Interim relief'};
-const classicCut={pf:'PF',hrr:'HRR',adr:'ADR',tds:'Income tax / TDS',depd:'DEPD',misc:'Other deductions',vpf:'VPF',arpf:'Arrear PF',gi:'GI',sss:'SSS',sladr:'SLADR',pt:'PT',ewf:'EWF',lnpf:'PF loan'};
-const classicKeys={...classicHeaders,...classicEarn,...classicCut};
+const classicHeaders={org:'Employer',name:'Name of Employee',code:'Employee Code',role:'Designation',month:'Salary month',days:'Days',scale:'Grade',gp:'PB',bank:'Bank name',account:'A/c No.',pan:'PAN NO'};
+const classicEarn={basic:'Basic',dp:'DP',da:'DA',hra:'HRA',med:'MED',conv:'CONV.',extra:'MISC.',ir:'IR'};
+const classicCut={pf:'PF',hrr:'HRR',adr:'ADR',tds:'Itax',depd:'Depd',misc:'Misc.',vpf:'VPF',arpf:'Ar.PF',gi:'GI',sss:'SSS',sladr:'SLADR',pt:'P.Tax',ewf:'EWF',lnpf:'LN.PF'};
+const classicPrinted={cpf:'CPF Cont.',balance:'Balance',paid:'Pd.Amt.'};
+const classicKeys={...classicHeaders,...classicEarn,...classicCut,...classicPrinted};
 let classic={},classicRows={},classicMasked=true,classicBusy=false,classicPending=null,classicNotes=[];
 const classicLabel=(en,hi)=>uiMessage(en,hi);
 const amountClassic=(raw)=>raw==null||String(raw).trim()===''?0:Math.round(readAmt(String(raw))*100);
@@ -1127,14 +1131,18 @@ const classicIdentity=s=>String(s.code||s.name||'').trim().toLowerCase();
 const classicPersonal=(k,s)=>{const v=String(s[k]??'');return !classicMasked?v:k==='pan'?(v.length>4?'••••••'+v.slice(-4):v?'••••':''):v?'•••• '+v.slice(-4):''};
 function classicPaper(s){
  const m=classicMonth(s),t=classicTotals(s);
- const left=Object.entries(classicEarn),right=Object.entries(classicCut);
+ const left=Object.entries(classicEarn),right=Object.entries(classicCut),printed=Object.entries(classicPrinted);
  const field=k=>esc(s[k]??'');
- const row=pair=>pair?'<span>'+esc(pair[1])+'</span><b>'+classicNum(amountClassic(s[pair[0]]))+'</b>':'<span></span><b></b>';
- return '<article class="paper classic-paper"><header><strong>'+field('org')+'</strong><b>PAY-SLIP</b><strong>'+esc(m?.caption??'')+'</strong></header><div class="cl-id"><div>Bank: '+field('bank')+' '+esc(classicPersonal('account',s))+'<br>PAN: '+esc(classicPersonal('pan',s))+'</div><div>Employee code: '+field('code')+'</div></div><div class="cl-id cl-rule"><div>Employee: '+field('name')+'<br>Designation: '+field('role')+'</div><div>Pay band: '+field('scale')+'<br>Grade pay: '+field('gp')+' · Paid days: '+field('days')+'</div></div><div class="cl-table"><div><h3>Allowances</h3>'+left.map(r=>'<div class="cl-line">'+row(r)+'</div>').join('')+'</div><div><h3>Deductions</h3><div class="cl-ded">'+right.map(r=>'<div class="cl-line">'+row(r)+'</div>').join('')+'</div></div></div><div class="cl-id cl-rule cl-totals"><div>Gross: <strong>'+classicNum(t.gross)+'</strong></div><div>Total deductions: <strong>'+classicNum(t.cut)+'</strong><br>Net salary: <strong>'+classicNum(t.net)+'</strong></div></div><footer>Generated from entered figures · Not a payment receipt or employer certification</footer></article>';
+ const row=pair=>'<div class="cl-line"><span>'+esc(pair[1])+'</span><b>'+classicNum(amountClassic(s[pair[0]]))+'</b></div>';
+ const recorded=pair=>'<div class="cl-line"><span>'+esc(pair[1])+'</span><b>'+(String(s[pair[0]]??'').trim()!==''?classicNum(amountClassic(s[pair[0]])):'—')+'</b></div>';
+ const total=(label,amount)=>'<div class="cl-line"><span>'+label+'</span><b>'+classicNum(amount)+'</b></div>';
+ const headerMonth=m?m.caption.split(' ')[0].toUpperCase()+' - '+m.year:'';
+ return '<article class="paper classic-paper"><header><strong>'+(s.org?'['+field('org')+']':'')+'</strong><b>PAY-SLIP</b><strong>'+esc(headerMonth)+'</strong></header><div class="cl-id"><div>'+field('bank')+' A/c No.: '+esc(classicPersonal('account',s))+'<br>PAN NO: '+esc(classicPersonal('pan',s))+'</div><div>Employee Code: '+field('code')+'</div></div><div class="cl-id cl-rule"><div>Name of Employee: '+field('name')+'<br>Designation: '+field('role')+'</div><div>BASIC: '+(String(s.basic??'').trim()?classicNum(amountClassic(s.basic)):'')+'<br>Grade: '+field('scale')+' &nbsp; PB: '+field('gp')+'</div></div><div class="cl-table"><div><h3>Allowances'+(s.days?' : '+field('days')+' Days':'')+'</h3>'+left.map(row).join('')+'</div><div><h3>Deductions</h3><div class="cl-ded"><div>'+right.slice(0,8).map(row).join('')+'</div><div>'+right.slice(8).map(row).join('')+total('Total',t.cut)+'</div></div></div></div><div class="cl-id cl-rule cl-totals"><div>'+total('Gross',t.gross)+'</div><div>'+printed.slice(0,2).map(recorded).join('')+'</div><div>'+total('Net salary',t.net)+recorded(printed[2])+'</div></div><footer>Generated from entered figures · Not a payment receipt or employer certification</footer></article>';
 }
 function classicField(k,label){
+ const literal=['name','code','days','scale','gp','account','pan'].includes(k)||Object.hasOwn(classicEarn,k)||Object.hasOwn(classicCut,k)||Object.hasOwn(classicPrinted,k);
  const stringField=Object.hasOwn(classicHeaders,k),isMonth=k==='month';
- return '<label>'+esc(label)+'<input '+(isMonth?'type="month"':!stringField||k==='days'?'inputmode="decimal"':'')+' aria-label="'+esc(label)+'" maxlength="'+(stringField?75:16)+'" data-slip-field="'+k+'" value="'+esc(classic[k]??'')+'" oninput="setClassic(this)"></label>';
+ return '<label><span'+(literal?' translate="no"':'')+'>'+esc(label)+'</span><input '+(literal?'translate="no" ':'')+(isMonth?'type="month"':!stringField||k==='days'?'inputmode="decimal"':'')+' aria-label="'+esc(label)+'" maxlength="'+(stringField?75:16)+'" data-slip-field="'+k+'" value="'+esc(classic[k]??'')+'" oninput="setClassic(this)"></label>';
 }
 function setClassic(el){classic[el.dataset.slipField]=el.value;classicRefresh()}
 function classicCoverage(s,m){
@@ -1187,7 +1195,7 @@ function classicRefresh(){
 function classicWorkspace(){
  const details=(labels)=>Object.entries(labels).map(([k,v])=>classicField(k,v)).join('');
  return '<section class="glass pad stack"><h2>Salary Slip Generator</h2><p class="sub">Import PDF or scan, review matched amounts, or fill the form manually. Historical slips use recorded figures, not current tax rules.</p><div class="row"><label class="classic-upload">PDF / scanned image<input type="file" accept=".pdf,image/png,image/jpeg,image/webp" onchange="readClassic(this.files[0]);this.value=\'\'"></label>'+btn('Clear slip','resetClassic()','flat')+btn('Mask details','toggleClassicMask()','flat')+'</div><p id="classic-status" role="status"></p><div id="classic-import">'+classicImportPanel()+'</div><h3>Employee and month</h3><div class="classic-form">'+details(classicHeaders)+'</div></section>'+
- '<div class="two"><section class="glass pad stack"><h3>Allowances</h3><div class="classic-form">'+details(classicEarn)+'</div></section><section class="glass pad stack"><h3>Deductions</h3><div class="classic-form">'+details(classicCut)+'</div></section></div>'+
+ '<div class="two"><section class="glass pad stack"><h3>Allowances</h3><div class="classic-form">'+details(classicEarn)+'</div></section><section class="glass pad stack"><h3>Deductions</h3><div class="classic-form">'+details(classicCut)+'</div></section></div><section class="glass pad stack"><h3>'+classicLabel('Additional figures as printed','पर्ची में दिए गए अन्य आँकड़े')+'</h3><div class="classic-form">'+details(classicPrinted)+'</div><small>'+classicLabel('Copy these values only if shown on the slip. They do not change Gross, Total deductions, or Net salary.','ये राशियाँ पर्ची में हों तो ही भरें। इनसे Gross, कुल कटौती या Net salary नहीं बदलती।')+'</small></section>'+
  '<section class="glass pad stack"><p id="classic-math" aria-live="polite"></p><div class="row">'+btn('Record verified month','recordClassic()','primary')+btn('Print / PDF','printClassic()','',2)+btn('Save slip backup','backupClassic()','',5)+'</div><div id="classic-tracker"></div><div class="classic-preview" id="classic-preview"></div></section>';
 }
 function toggleClassicMask(){classicMasked=!classicMasked;classicRefresh();toast(classicMasked?'PAN and account masked.':'PAN and account visible in the preview and print.')}
@@ -1231,9 +1239,10 @@ function classicExtract(raw){
  const text=String(raw).normalize('NFKC').replace(/[०-९]/g,x=>String('०१२३४५६७८९'.indexOf(x))).replace(/[\u00a0\t]/g,' ');
  const out={},notes=[];const amb=new Set();
  const put=(k,v)=>{if(!v||amb.has(k))return;if(k in out&&out[k]!==v){delete out[k];amb.add(k);notes.push('Conflicting '+k+' values. Check the original slip.')}else out[k]=v};
- const num=(k,pattern)=>{const re=new RegExp('(?:^|[^A-Za-z0-9.])(?:'+pattern+')\\s*[:=]\\s*(?:₹|INR|Rs\\.?\\s*)?\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)(?![0-9,.])','gim');for(const m of text.matchAll(re))try{put(k,String(readAmt(m[1])))}catch{}};
- const aliases={basic:'Basic(?: salary)?|मूल वेतन',dp:'DP',da:'DA|Dearness allowance',hra:'HRA',med:'MED|Medical allowance',conv:'Conv\\.?|Conveyance',ir:'IR|Interim relief',pf:'PF',hrr:'HRR',adr:'ADR',tds:'Itax|Income\\s*Tax|TDS|टीडीएस',depd:'Depd',vpf:'VPF',arpf:'Ar\\.\\s*PF',gi:'GI',sss:'SSS',sladr:'SLADR',pt:'P\\.\\s*Tax|Professional tax|व्यावसायिक कर',ewf:'EWF',lnpf:'LN\\.\\s*PF',grossExpected:'Gross(?: salary)?|सकल वेतन',netExpected:'Net salary|Net pay'};
+ const num=(k,pattern,sep='[:=]')=>{const re=new RegExp('(?:^|[^A-Za-z0-9.])(?:'+pattern+')\\s*'+sep+'\\s*(?:₹|INR|Rs\\.?\\s*)?\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)(?![0-9,.])','gim');for(const m of text.matchAll(re))try{put(k,String(readAmt(m[1])))}catch{}};
+ const aliases={basic:'Basic(?: salary)?|मूल वेतन',dp:'DP',da:'DA|Dearness allowance',hra:'HRA',med:'MED|Medical allowance',conv:'Conv\\.?|Conveyance',ir:'IR|Interim relief',pf:'PF',hrr:'HRR',adr:'ADR',tds:'Itax|Income\\s*Tax|TDS|टीडीएस',depd:'Depd',vpf:'VPF',arpf:'Ar\\.\\s*PF',gi:'GI',sss:'SSS',sladr:'SLADR',pt:'P\\.\\s*Tax|Professional tax|व्यावसायिक कर',ewf:'EWF',lnpf:'LN\\.\\s*PF',grossExpected:'Gross(?: salary)?|सकल वेतन',netExpected:'Net salary|Net pay',cpf:'CPF\\.?\\s*Cont\\.?',balance:'Balance',paid:'Pd\\.\\s*Amt\\.?'};
  for(const [k,pattern] of Object.entries(aliases))num(k,pattern);
+ num('cutExpected','Total(?: deductions)?','[:=\\-]');
  const monthWords='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
  const date=text.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s*[-–/, ]\s*(20\d{2})\b/i);
  if(date)put('month',date[2]+'-'+String(monthWords.indexOf(date[1].slice(0,3).toUpperCase())+1).padStart(2,'0'));
@@ -1246,7 +1255,10 @@ function classicExtract(raw){
  read('gp',/(?:Grade Pay|PB)\s*[:=]\s*(\d{3,7})/i);
  read('pan',/(?:PAN(?:\s*NO\.?)?)\s*[:=]\s*([A-Z]{5}\d{4}[A-Z])\b/i);
  read('account',/(?:A\/C|Bank Account)\s*(?:No\.?)?\s*[:=]\s*(\d{6,24})\b/i);
- if(/\bMISC\b/i.test(text))notes.push('Check MISC earnings and deductions manually; the same label may appear twice.');
+ read('bank',/^\s*([^\n:]{2,65}?\bBANK)\s+A\/C\s*(?:No\.?)?\s*[:=]/im);
+ const employer=text.match(/^\s*\[([^\]\n]{2,75})\]\s+P\s*A\s*Y\s*-?\s*S\s*L\s*I\s*P\b/im);
+ if(employer)put('org',employer[1].trim());
+ if(/\bMISC\b/i.test(text))notes.push(classicLabel('Check MISC. under Allowances and Misc. under Deductions manually. The same label appears in two places.','Allowances में MISC. और Deductions में Misc. अलग-अलग जाँचें। यह लेबल दो जगह है।'));
  if(!out.tds)notes.push('TDS not confidently identified. Confirm the deduction, or enter 0 explicitly if none.');
  return {out,notes};
 }
@@ -1262,6 +1274,7 @@ function applyClassicMatches(){
  for(const [k,v] of Object.entries(source))if(Object.hasOwn(classicKeys,k)&&!String(classic[k]??'').trim())classic[k]=String(v);
  const t=classicTotals(classic),bad=[];
  if(source.grossExpected&&amountClassic(source.grossExpected)!==t.gross)bad.push('Printed gross differs from the entered earnings. Check unmatched rows.');
+ if(source.cutExpected&&amountClassic(source.cutExpected)!==t.cut)bad.push('Printed total deductions differ from the entered deductions. Check unmatched rows.');
  if(source.netExpected&&amountClassic(source.netExpected)!==t.net)bad.push('Printed net differs from the computed net. Check unmatched rows.');
  classicPending=null;classicNotes=bad;render();
 }
