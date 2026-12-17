@@ -252,10 +252,23 @@ table td,table th{border-color:var(--line)}
 .classic-form label,.classic-upload{display:flex;flex-direction:column;gap:5px;min-width:0}
 .classic-form input{width:100%}
 }
+@media screen{
+.workspace-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;grid-template-areas:"heading actions shortcut";align-items:center;gap:12px}
+.workspace-heading{grid-area:heading;min-width:0}
+.workspace-header .workspace-actions{grid-area:actions;justify-content:flex-end;min-width:0}
+.workspace-shortcut{grid-area:shortcut;justify-self:end;text-align:right}
+.workspace-shortcut .slip-header-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;max-width:100%;white-space:normal;line-height:1.15;text-align:center}
+.workspace-shortcut .slip-header-button svg{flex:none}
+@media(max-width:950px){
+.workspace-header{grid-template-columns:minmax(0,1fr) minmax(0,47%);grid-template-areas:"heading shortcut" "actions actions";gap:9px}
+.workspace-header .workspace-actions{justify-content:flex-start}
+}
+@media(max-width:480px){.workspace-shortcut .slip-header-button{padding:8px 9px;font-size:12px}.workspace-shortcut .slip-header-button svg{width:16px;height:16px}}
+}
 @media print{.classic-paper{width:210mm;min-height:297mm;box-shadow:none;margin:0;break-inside:avoid}}
 </style></head>
 <body class="personal"><div class="orb" aria-hidden="true"></div><div id="personal" class="shell"></div><div class="shell" id="pay"><aside class="glass"><div class="brand"><svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="logo" x2="1" y2="1"><stop stop-color="#49c3ef"/><stop offset=".6" stop-color="#455bdb"/><stop offset="1" stop-color="#7136c7"/></linearGradient></defs><rect width="44" height="44" rx="14" fill="url(#logo)"/><g fill="none" stroke="white" stroke-width="4.2" stroke-linecap="round"><path d="M11 29V17Q11 12 16 12H32"/><path d="M19 33V25Q19 20 24 20H30" opacity=".8"/><path d="M27 33V29H30" opacity=".57"/></g></svg><div>PayFlow<small>LIQUID</small></div></div><button type="button" class="primary" onclick="switchMode(true)">Personal tax studio</button><nav class="nav" id="nav"></nav><div class="tail"><label><span>Appearance</span><select aria-label="Appearance" id="theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Save before closing or enable encrypted autosave.</small></div></aside>
-<main class="stack"><header class="row between"><div><div class="eyebrow">FY 2026–27 &nbsp; / &nbsp; New regime</div><h1 id="title"></h1></div><div class="row" id="actions"></div></header><div class="row between sub" id="notice"></div><div class="stack" id="content"></div><small>Resident salary estimates only · Whole ₹ inputs · No automatic filing or payments. Download a backup before closing or refreshing.</small></main></div><dialog id="modal"></dialog><div role="status" id="toast"></div><div id="print"></div>
+<main class="stack"><header class="workspace-header"><div class="workspace-heading"><div class="eyebrow">FY 2026–27 &nbsp; / &nbsp; New regime</div><h1 id="title" tabindex="-1"></h1></div><div class="row workspace-actions" id="actions"></div><div class="workspace-shortcut" id="classic-header"></div></header><div class="row between sub" id="notice"></div><div class="stack" id="content"></div><small>Resident salary estimates only · Whole ₹ inputs · No automatic filing or payments. Download a backup before closing or refreshing.</small></main></div><dialog id="modal"></dialog><div role="status" id="toast"></div><div id="print"></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}),rs=v=>(v<0?'−':'')+'₹'+fmt.format(Math.abs(v)),sum=a=>a.reduce((x,y)=>x+y,0);
@@ -310,7 +323,7 @@ make('PF-106','Dev Nair','Engineering',[95000,0,38000,32000,0,1800,0,0,200])]:[]
 let db=fresh(false),month=0,page=0,chosen=new Set(),person='',query='',timer;
 const icons=['M3 4h18v16H3z M3 9h18M9 9v11','M3 19h18M6 15v-4M12 15V4M18 15V8','M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z','M12 3l9 4v5q-1 6-9 10-8-4-9-10V7z M8 12l3 3 5-6','M5 12h14M12 5v14','M12 3v12M7 10l5 5 5-5M4 16v5h16v-5','M4 7h16v13H4z M8 7V4h8v3M4 11h16M10 11v2h4v-2','M4 4h16v16H4zM8 9h8M8 13h8M8 17h5','M4 12l5 5L20 6'];
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
-const navNames=['Payroll','Tax planner','Print Studio','Data & audit','Salary Slip Generator'],titles=['Payroll register','Tax planner','A4 Print Studio','Data & audit','Salary Slip Generator'];
+const navNames=['Payroll','Tax planner','Print Studio','Data & audit'],titles=['Payroll register','Tax planner','A4 Print Studio','Data & audit','Salary Slip Generator'];
 const btn=(txt,act,cls='',ic=null)=>'<button type="button" class="'+cls+'" onclick="'+act+'">'+(ic===null?'':icon(ic))+txt+'</button>';
 const stat=(label,v)=>'<div class="stat"><span>'+esc(label)+'</span><b>'+rs(v)+'</b></div>';
 const options=(list,i)=>list.map((v,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+esc(v)+'</option>').join('');
@@ -318,10 +331,13 @@ function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(
 function guard(f){try{return f()}catch(x){if($('modal').open&&$('err'))$('err').textContent=x.message;else toast(x.message)}}
 const active=()=>db.staff.filter(e=>e.pay[month]),visible=()=>active().filter(e=>(e.name+' '+e.team+' '+e.id).toLowerCase().includes(query.toLowerCase())),selected=()=>active().filter(e=>chosen.has(e.id)),current=()=>active().find(e=>e.id===person)||active()[0];
 function go(i){page=i;query='';render()}
+function openClassicFromHeader(){if(inTax)switchMode(false);if(page!==4)go(4);$('title').focus({preventScroll:true});window.scrollTo(0,0)}
+const classicHeaderButton=()=>btn('Salary Slip Generator','openClassicFromHeader()','primary slip-header-button',7);
 function period(i){month=i;chosen.clear();query='';render()}
 const picker=()=>'<select aria-label="Employee" onchange="person=this.value;render()">'+active().map(e=>'<option '+(person===e.id?'selected':'')+' value="'+e.id+'">'+esc(e.name)+' · '+e.id+'</option>').join('')+'</select>';
 function render(){scheduleVault();
  person=current()?.id||'';$('nav').innerHTML=navNames.map((x,i)=>btn(x,'go('+i+')',i===page?'on':'',i)).join('');$('title').textContent=titles[page];
+ $('classic-header').innerHTML=classicHeaderButton();$('classic-header').firstElementChild.toggleAttribute('data-current',page===4);if(page===4)$('classic-header').firstElementChild.setAttribute('aria-current','page');
  $('actions').innerHTML='<select aria-label="Payroll month" id="month" onchange="period(+this.value)">'+options(months,month)+'</select>'+(page===0?btn('Add employee','edit()','primary',4):page<3&&person?picker():'');
  $('notice').innerHTML='<span>'+esc(db.org)+' &nbsp; · &nbsp; '+(db.demo?'Fictional sample':'Local workspace')+' &nbsp; · &nbsp; '+(month<=db.closed?'Locked figures':'Draft estimates')+'</span>'+(db.demo?btn('Start empty','resetData(false)','flat'):(vault?'<span class="saveState">'+esc(vaultState)+'</span>':'<span class="chip">Session only</span>'));
  $('content').innerHTML=page===0?register():page===3?audit():page===4?classicWorkspace():!person?'<div class="glass pad">No active staff in this month. Choose another month or add staff in Payroll.</div>':page===1?plan():studio();
@@ -1005,9 +1021,9 @@ function draw(){
  if(!inTax)return;
  let b=book(),pass=analyticalChecks().filter(t=>t[1]).length;
  $('personal').innerHTML=`<aside class="glass">${$('pay').querySelector('.brand').outerHTML.replace('id="logo"','id="logoCA"').replace('url(#logo)','url(#logoCA)')}<nav class="nav" aria-label="Tax workspaces">${names.map((n,i)=>btn(n,'taxGo('+i+')',i===section?'on':'',[7,3,1,0,2,6,3,1,0][i])).join('')}</nav><div class="tail desk-tail"><section class="deskTools" aria-label="Personal CA settings"><span class="cap">Personal CA</span><div class="desk-control-grid"><select aria-label="Professional tax state" onchange="pref('state',this.value)"><option value="MP">Madhya Pradesh</option><option value="Other" ${b.state==='Other'?'selected':''}>Other state · manual</option><option value="None" ${b.state==='None'?'selected':''}>PT exempt</option></select>
- ${btn(masked?'PAN masked':'Mask details','masked=!masked;draw()')+btn(document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode','themeNow()')}</div>${langWidget()}</section>${btn('Payroll','switchMode(false)','',6)}${btn('Salary Slip Generator','switchMode(false);go(4)','',7)}<small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Save before closing or enable encrypted autosave.</small><small class="filing-language">ITR-1 and A4 documents keep their English filing labels.</small></div></aside>
+ ${btn(masked?'PAN masked':'Mask details','masked=!masked;draw()')+btn(document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode','themeNow()')}</div>${langWidget()}</section>${btn('Payroll','switchMode(false)','',6)}<small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Save before closing or enable encrypted autosave.</small><small class="filing-language">ITR-1 and A4 documents keep their English filing labels.</small></div></aside>
  <main class="stack studioMain">
- <header class="row between"><div><div class="eyebrow">PayFlow Liquid &nbsp; / &nbsp; ITR-1 Studio</div><h1>${heads[section]}</h1></div><div class="row desk-header-actions">${toggles(years,yr,'yearGo')}${btn('CA Self-Audit: '+pass+'/8 '+(pass===8?'Verified':'passed'),'testsOpen()',pass===8?'verified':'bad',3)}</div></header>
+ <header class="workspace-header"><div class="workspace-heading"><div class="eyebrow">PayFlow Liquid &nbsp; / &nbsp; ITR-1 Studio</div><h1>${heads[section]}</h1></div><div class="row workspace-actions desk-header-actions">${toggles(years,yr,'yearGo')}${btn('CA Self-Audit: '+pass+'/8 '+(pass===8?'Verified':'passed'),'testsOpen()',pass===8?'verified':'bad',3)}</div><div class="workspace-shortcut">${classicHeaderButton()}</div></header>
  <div class="labels"><span class="chip">${yr?'Tax year 2026–27':'AY 2026–27'}</span><span id="filename">${statusOf(b)}</span><span>·</span><span>${vault?'Encrypted autosave':'Private session'}</span></div>
  ${deskBar()}${[editor,diagnostics,optimizer,yoy,studioCA,evidence,filing,finance,govPay][section]()}${section===2?opportunities(b):''}${sources()}</main>`;
  const drop=$('drop');if(drop){drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');batch(e.dataTransfer.files,yr,b.monthly)}}
