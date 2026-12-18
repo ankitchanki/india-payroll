@@ -1101,7 +1101,7 @@ function classicField(k,label){
  const stringField=Object.hasOwn(classicHeaders,k),isMonth=k==='month';
  return '<label><span'+(literal?' translate="no"':'')+'>'+esc(label)+'</span><input '+(literal?'translate="no" ':'')+(['account','pan'].includes(k)&&classicMasked?'type="password" autocomplete="off" ':stringField?'':'placeholder="₹ 0" ')+(isMonth?'type="month"':!stringField||k==='days'?'inputmode="decimal"':'')+' aria-label="'+esc(label)+'" maxlength="'+(stringField?75:16)+'" data-slip-field="'+k+'" value="'+esc(classic[k]??'')+'" oninput="setClassic(this)"></label>';
 }
-function setClassic(el){classic[el.dataset.slipField]=el.value;classicRefresh()}
+function setClassic(el){const k=el.dataset.slipField;if(['org','name','code'].includes(k)&&classicNormalize(classic[k])!==classicNormalize(el.value))classicReviewContext={level:'',dni:''};classic[k]=el.value;classicRefresh()}
 function classicCoverage(s,m){
  const identity=classicIdentity(s);
  const found=Object.values(classicRows).filter(r=>r.who===identity&&r.fy===m.fy).sort((a,b)=>a.index-b.index);
@@ -1141,14 +1141,14 @@ function classicTracker(){
 
 function slipSample(){
  if(Object.values(classic).some(Boolean)&&!confirm('Replace this draft with fictional figures?'))return;
- classic={org:'Demo Employer',name:'Sample Employee',code:'DEMO-01',role:'Designer',month:'2026-04',days:'30',basic:'40000',da:'5000',hra:'10000',pf:'1800',pt:'208',tds:'0'};
+ classicResetReview();classic={org:'Demo Employer',name:'Sample Employee',code:'DEMO-01',role:'Designer',month:'2026-04',days:'30',basic:'40000',da:'5000',hra:'10000',pf:'1800',pt:'208',tds:'0'};
  classicPending=null;classicNotes=[];classicSheetRows=[];classicMasked=true;render()
 }
 
 
 function slipPDF(){guard(()=>{validateClassic(classic);if(confirm('Choose Save as PDF in the print dialog to download the slip.'))printClassic()})}
 function toggleClassicMask(){classicMasked=!classicMasked;render();toast(classicMasked?'PAN and account masked.':'PAN and account visible in the preview and print.')}
-function resetClassic(){if(Object.values(classic).some(Boolean)&&!confirm(classicLabel('Clear this slip draft? Recorded months remain.','इस पर्ची का मसौदा साफ़ करें? दर्ज महीने बने रहेंगे।')))return;classic={};classicMasked=true;classicNotes=[];classicPending=null;classicSheetRows=[];render()}
+function resetClassic(){if(Object.values(classic).some(Boolean)&&!confirm(classicLabel('Clear this slip draft? Recorded months remain.','इस पर्ची का मसौदा साफ़ करें? दर्ज महीने बने रहेंगे।')))return;classicResetReview();classic={};classicMasked=true;classicNotes=[];classicPending=null;classicSheetRows=[];render()}
 function validateClassic(s){
  const m=classicMonth(s);ok(m,'Choose the salary month.');ok(s.org?.trim()&&s.name?.trim(),'Enter employer and employee name.');
  ok(String(s.basic??'').trim()!==''&&amountClassic(s.basic)>0,'Enter a positive Basic salary.');if(s.days)ok(/^\d+$/.test(s.days)&&Number(s.days)<=new Date(Date.UTC(m.year,m.m,0)).getUTCDate(),'Paid days must fit the selected month.');
@@ -1163,7 +1163,7 @@ function downloadClassic(){guard(()=>{const {m}=validateClassic(classic);writeCl
 function recordClassic(download=false){
  guard(()=>{const {m,t}=validateClassic(classic);const who=classicIdentity(classic);const i=who+'|'+m.key;
  if(!confirm(classicLabel(classicRows[i]?'Replace this recorded month with the reviewed amounts?':'Have you verified these amounts against the original slip?',classicRows[i]?'इस महीने की पहले दर्ज राशियाँ बदलें?':'क्या आपने मूल पर्ची से राशियों का मिलान कर लिया है?')))return;
- classicRows[i]={fy:m.fy,index:m.index,who,tds:t.tds,tdsKnown:String(classic.tds??'').trim()!=='',gross:t.gross,basic:amountClassic(classic.basic),da:amountClassic(classic.da),hra:amountClassic(classic.hra),year:m.key};
+ classicRows[i]={fy:m.fy,index:m.index,who,tds:t.tds,tdsKnown:String(classic.tds??'').trim()!=='',gross:t.gross,basic:amountClassic(classic.basic),da:amountClassic(classic.da),hra:amountClassic(classic.hra),year:m.key,orgKey:classicNormalize(classic.org),codeKey:classicNormalize(classic.code),level:classicReviewContext.level,dni:classicReviewContext.dni};
  if(download)writeClassicHtml(m);classicRefresh();toast(classicLabel('Month recorded.','महीना दर्ज हो गया।'))})
 }
 function sendClassicToTax(forecast){
@@ -1274,11 +1274,8 @@ function applyClassicMatches(){
  const identity=s=>String(s??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
  if(['code','name','month'].some(k=>identity(source[k])&&identity(classic[k])&&identity(source[k])!==identity(classic[k]))){toast('This file belongs to a different employee or month. Save your draft, then clear it before importing.');return}
  for(const [k,v] of Object.entries(source))if(Object.hasOwn(classicKeys,k)&&!String(classic[k]??'').trim())classic[k]=String(v);
- const t=classicTotals(classic),bad=[];
- if(source.grossExpected&&amountClassic(source.grossExpected)!==t.gross)bad.push('Printed gross differs from the entered earnings. Check unmatched rows.');
- if(source.cutExpected&&amountClassic(source.cutExpected)!==t.cut)bad.push('Printed total deductions differ from the entered deductions. Check unmatched rows.');
- if(source.netExpected&&amountClassic(source.netExpected)!==t.net)bad.push('Printed net differs from the computed net. Check unmatched rows.');
- classicPending=null;classicSheetRows=[];classicNoteSelected=-1;classicNotes=bad;render();
+ classicEvidence={source:Object.fromEntries(['org','code','name','month','grossExpected','cutExpected','netExpected'].filter(k=>Object.hasOwn(source,k)).map(k=>[k,source[k]]))};
+ classicPending=null;classicSheetRows=[];classicNoteSelected=-1;classicNotes=[];render();
 }
 async function readClassic(file){
  if(!file||classicBusy)return;classicBusy=true;
@@ -1311,7 +1308,7 @@ async function readClassic(file){
  finally{bitmap?.close();if(worker)await worker.terminate().catch(()=>{});classicBusy=false;if(page===4)render()}
 }
 
-function initApp(){deskKeys();pfSidebarListeners();
+function initApp(){deskKeys();pfSidebarListeners();classicPreviewListeners();
  try{let saved=localStorage.getItem('pf-theme');if(['auto','light','dark'].includes(saved))$('theme').value=saved}catch{}
  const note=$('pay').querySelector('.tail .privacy-note');if(note)note.textContent="Your data stays in this browser. Nothing is uploaded. Download a backup before closing.";
  $('theme').onchange=appearance;media.addEventListener('change',()=>{appearance();if(inTax)draw()});appearance();render();draw();

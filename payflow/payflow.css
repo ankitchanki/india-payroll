@@ -853,3 +853,78 @@ body{background:var(--bg);background-attachment:scroll}
  }
  #pay.shell.slipMode>main>small{margin:0;line-height:1.25}
 }
+
+/* Salary workspace: independent collapsible groups, field review, and preview zoom. */
+@media screen{
+ #pay.slipMode #actions:empty{display:none}
+ #pay.slipMode .sSection>summary,#pay.slipMode .sMoneyHead{
+  display:flex;gap:8px;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;
+  min-height:30px;font-weight:650;border-radius:var(--pf-rect-radius);
+ }
+ #pay.slipMode .sSection>summary::-webkit-details-marker,#pay.slipMode .sMoneyHead::-webkit-details-marker{display:none}
+ #pay.slipMode .sSection>summary::before,#pay.slipMode .sMoneyHead::before{content:"›";display:inline-block;font-size:19px;line-height:1;color:var(--soft);flex:none}
+ #pay.slipMode .sSection[open]>summary::before,#pay.slipMode .sMoneyGroup[open]>.sMoneyHead::before{transform:rotate(90deg)}
+ #pay.slipMode .sSection>summary>span,#pay.slipMode .sMoneyHead>span{flex:1}
+ #pay.slipMode .sSection{padding:12px 14px;min-width:0}
+ #pay.slipMode .sMoneyGroup{min-width:0;align-self:start}
+ #pay.slipMode .sMoneyHead{font-size:12px;padding:4px 5px;background:var(--wash);border:1px solid var(--line)}
+ #pay.slipMode .sMoneyHead>b{font-size:11px;font-variant-numeric:tabular-nums;color:var(--active);white-space:nowrap}
+ #pay.slipMode .sMoneyFields{padding-top:7px;display:grid;gap:5px}
+ #pay.slipMode .sMoneyFields>details{padding:6px 0}
+ #pay.slipMode .sMoneyFields>details .classic-form{grid-template-columns:minmax(0,1fr)}
+ #pay.slipMode .sMoneyFields>details .classic-form label{display:flex;flex-direction:column}
+ #pay.slipMode .sMoneyFields>details .classic-form input{width:100%}
+ #pay.slipMode .sValidation #classic-review-summary{color:var(--soft);font-size:11px;line-height:1.35;text-align:right;font-weight:500}
+ #pay.slipMode .sValidation #classic-review-summary[data-state=error]{color:#b42318}
+ #pay.slipMode .sValidation #classic-review-summary[data-state=review]{color:var(--active)}
+ #pay.slipMode .sValidation #classic-review-summary[data-state=pass]{color:var(--active)}
+ #pay.slipMode .sValidation ul{padding-inline-start:18px;margin-block:8px}
+ #pay.slipMode .sValidation li{margin-block:4px;font-size:12px;overflow-wrap:anywhere}
+ #pay.slipMode .sValidation li.sReview-error{color:#b42318}
+ #pay.slipMode .sValidation li.sReview-review,#pay.slipMode .sValidation li.sReview-missing{color:var(--soft)}
+ #pay.slipMode .sValidation li.sReview-pass{color:var(--active)}
+ #pay.slipMode .sValidation .sReviewLink{display:inline;padding:0;min-width:0;min-height:0;background:none;border:0;text-align:start;color:inherit;text-decoration:underline;line-height:1.4;font-size:12px}
+ #pay.slipMode input.sInputError{border-color:#b42318;outline:1px solid #b42318}
+ html[data-theme=dark] #pay.slipMode .sValidation :is(li.sReview-error,#classic-review-summary[data-state=error]){color:#ffaaa0}
+ #pay.slipMode .sReviewOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-block:10px}
+ #pay.slipMode .sReviewOptions label{display:grid;gap:3px;min-width:0}
+ #pay.slipMode .sReviewOptions select{width:100%;min-width:0}
+ #pay.slipMode .sPreviewHead{align-items:center}
+ #pay.slipMode .sPreviewHead h3{flex:1 0 auto}
+ #pay.slipMode .sPreviewHead .sSessionBadge{font-size:10px;line-height:1.25;color:var(--soft);white-space:nowrap;margin-inline-start:auto}
+ #pay.slipMode .sPreviewHead .sPreviewActions{margin-inline-start:0}
+ #pay.slipMode .sZoomBar{display:flex;justify-content:flex-end;padding:4px 6px 0}
+ #pay.slipMode .sZoomTools{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+ #pay.slipMode .sRight .sZoomTools button{height:30px;min-height:30px;padding:3px 8px;font-size:11px;line-height:1.2}
+ #pay.slipMode .sRight .sZoomTools button[aria-pressed=true]{background:var(--wash);color:var(--active);border-color:var(--active)}
+ #pay.slipMode .sRight .sZoomTools .sPreviewIcon{inline-size:32px;min-inline-size:32px;padding:0}
+ #pay.slipMode #classic-preview .sPaperFrame{width:100%;min-width:0;margin:0 auto;container-type:inline-size}
+ #pay.slipMode #classic-preview.sActual .sPaperFrame{width:210mm;min-width:210mm;margin:0}
+ #pay.slipMode #classic-preview.sActual{overflow:auto;max-width:100%;overscroll-behavior:contain}
+ #pay.slipMode #classic-preview.sActual .classic-paper{width:210mm;min-width:210mm;padding:13mm 14mm;font:14px/1.45 ui-monospace,'Courier New',monospace;letter-spacing:normal}
+ #pay.slipMode #classic-preview.sActual .classic-paper header,#pay.slipMode #classic-preview.sActual .cl-id{gap:16px;margin-bottom:10px}
+ #pay.slipMode #classic-preview.sActual .cl-rule{padding:9px 0}
+ #pay.slipMode #classic-preview.sActual .cl-table{gap:20px;margin:12px 0;grid-template-columns:1fr 1.6fr}
+ #pay.slipMode #classic-preview.sActual .cl-line{min-height:23px;gap:9px}
+ #pay.slipMode #classic-preview.sActual .cl-ded{column-gap:13px}
+ #pay.slipMode #classic-preview.sActual .cl-totals{gap:14px}
+ #pay.slipMode #classic-preview.sActual :is(h3,header b){font:700 15px/1.45 'Courier New',monospace}
+ #pay.slipMode #classic-preview.sActual footer{font-size:11px;margin-top:15px}
+ #pay.slipMode .sRight:is(:fullscreen,.sPreviewExpanded){position:fixed!important;inset:0!important;z-index:1000!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow:auto!important;background:var(--solid,var(--bg));padding:12px!important;box-sizing:border-box;display:block}
+ #pay.slipMode .sRight:is(:fullscreen,.sPreviewExpanded) #classic-preview:not(.sActual) .sPaperFrame{width:min(100%,900px);margin:auto}
+ #pay.slipMode .sRight:is(:fullscreen,.sPreviewExpanded) #classic-preview.sActual .sPaperFrame{margin-inline:0}
+ @media(max-width:740px){
+  #pay.slipMode .sRight .sZoomTools button{height:44px;min-height:44px;font-size:12px}
+  #pay.slipMode .sRight .sZoomTools .sPreviewIcon{min-inline-size:44px;inline-size:44px}
+ }
+}
+/* The preview starts at the top of the workspace; only the left form scrolls. */
+@media screen and (min-width:1121px) and (min-height:480px){
+ #pay.shell.slipMode>main{grid-template-columns:minmax(0,1.19fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px 18px;align-items:stretch}
+ #pay.shell.slipMode>main>.workspace-header{grid-column:1;grid-row:1;min-width:0}
+ #pay.shell.slipMode>main>#notice{grid-column:1;grid-row:2;min-width:0}
+ #pay.shell.slipMode>main>#content,#pay.shell.slipMode>main>#content>.slipGrid{display:contents}
+ #pay.shell.slipMode .slipGrid>.sLeft{grid-column:1;grid-row:3;min-height:0}
+ #pay.shell.slipMode .slipGrid>.sRight.glass{grid-column:2;grid-row:1/4;min-height:0;align-self:start;max-height:100%;overflow:auto}
+ #pay.shell.slipMode>main>small{grid-row:4;grid-column:1/-1}
+}

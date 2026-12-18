@@ -12,9 +12,137 @@ function classicPreviewActions(){
  '</div>';
 }
 
+
+const classicFoldState=Object.create(null);
+let classicZoomMode='fit',classicEvidence=null,classicReviewContext={level:'',dni:''};
+const classicFoldAttr=(name,defaultOpen=true)=>' data-slip-section="'+name+'" '+((classicFoldState[name]??defaultOpen)?'open ':'')+'ontoggle="classicFoldState[this.dataset.slipSection]=this.open"';
+const classicResetReview=()=>{classicEvidence=null;classicReviewContext={level:'',dni:''}};
+const classicNormalize=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+const classicHas=(o,k)=>String(o?.[k]??'').trim()!=='';
+function classicIssueList(s,rows=classicRows,evidence=classicEvidence,context=classicReviewContext){
+ const list=[],values={};const msg=(level,en,hi,field='')=>list.push({level,text:classicLabel(en,hi),field});
+ const missing=(k,en,hi)=>{if(!classicHas(s,k))msg('missing',en,hi,k)};
+ missing('org','Employer name required','नियोक्ता का नाम आवश्यक');
+ missing('name','Employee name required','कर्मचारी का नाम आवश्यक');
+ missing('month','Salary month required','वेतन माह आवश्यक');
+ missing('basic','Basic Salary required','Basic Salary आवश्यक');
+ const m=classicMonth(s);if(classicHas(s,'month')&&!m)msg('error','Invalid salary month','वेतन माह अमान्य','month');
+ const moneyKeys=[...Object.keys(classicEarn),...Object.keys(classicCut),...Object.keys(classicPrinted)];
+ for(const k of moneyKeys){
+  try{values[k]=amountClassic(s[k]);if(k==='basic'&&classicHas(s,k)&&values[k]<=0)msg('error','Basic Salary must be positive','Basic Salary शून्य से अधिक हो','basic')}
+  catch{msg('error','Invalid amount: '+classicKeys[k], 'अमान्य राशि: '+classicKeys[k],k)}
+ }
+ if(m&&classicHas(s,'days')&&(!/^\d+$/.test(String(s.days))||Number(s.days)>new Date(Date.UTC(m.year,m.m,0)).getUTCDate()))msg('error','Paid days exceed this month or are invalid','कार्य दिवस इस माह के लिए अमान्य हैं','days');
+ const invalidMoney=moneyKeys.some(k=>values[k]===undefined);
+ let totals=null;
+ if(!invalidMoney){
+  totals=classicTotals(s);
+  if(totals.net<0)msg('error','Deductions exceed gross salary','कुल कटौती Gross Salary से अधिक है');
+ }
+ const started=classicHas(s,'basic')||classicHas(s,'month')||classicHas(s,'org')||classicHas(s,'name');
+ if(started&&classicHas(s,'basic')&&!classicHas(s,'tds'))msg('review','TDS not provided; enter 0 if no tax was deducted','TDS दर्ज नहीं है; कटौती न होने पर 0 दर्ज करें','tds');
+ if(started&&classicPending)msg('review','Imported values are awaiting review; use Fill empty fields first','आयातित राशियों की समीक्षा बाकी है');
+ if(evidence&&totals){
+  const source=evidence.source||{};
+  if(['org','code','name','month'].some(k=>classicHas(source,k)&&classicNormalize(source[k])!==classicNormalize(s[k])))msg('review','Imported source identity or month no longer matches this draft','आयातित स्रोत का कर्मचारी या माह इस ड्राफ्ट से मेल नहीं खाता');
+  else for(const [k,t,en,hi] of [['grossExpected','gross','Gross','Gross'],['cutExpected','cut','Deductions','कुल कटौती'],['netExpected','net','Net salary','Net Salary']]){
+   if(classicHas(source,k))try{const exp=amountClassic(source[k]);if(exp!==totals[t])msg('review',en+' differs from imported total: '+classicFormat(exp)+' / '+classicFormat(totals[t]),hi+' आयातित कुल से भिन्न है: '+classicFormat(exp)+' / '+classicFormat(totals[t]))}catch{msg('review','Could not read printed '+en+' total','छपा हुआ '+hi+' कुल पढ़ा नहीं गया')}
+  }
+ }
+ if(m&&values.basic>0&&classicHas(s,'code')&&classicHas(s,'org')){
+  const pd=new Date(Date.UTC(m.year,m.m-2,1)),prevKey=pd.getUTCFullYear()+'-'+String(pd.getUTCMonth()+1).padStart(2,'0');
+  const code=classicNormalize(s.code),org=classicNormalize(s.org);
+  const prior=Object.values(rows).find(r=>r.year===prevKey&&r.orgKey===org&&r.codeKey===code);
+  if(prior&&Number.isFinite(prior.basic)&&prior.basic>0){
+   const a=prior.basic,b=values.basic,delta=b-a,level=Number(context.level),confirmedLevel=level>0&&Number(prior.level)===level,confirmedDni=context.dni&&String(prior.dni)===String(context.dni);
+   const levels=typeof mpMatrixData==='undefined'?[]:mpMatrixData.levels;
+   const hits=levels.filter(r=>(!level||r.level===level)&&r.cells.some((v,i)=>v*100===a&&r.cells[i+1]*100===b));
+   const sameLevel=confirmedLevel&&levels.find(x=>x.level===level),lastCell=sameLevel&&sameLevel.cells.at(-1)*100===a;
+   const due=confirmedDni&&Number(context.dni)===m.m;
+   const canonicalMonth=m.m===7||m.m===1;
+   const deltaText=(delta>=0?'+':'−')+classicFormat(Math.abs(delta));
+   const compare=' ('+prevKey+': '+classicFormat(a)+' → '+classicFormat(b)+', '+deltaText+')';
+   if(delta===0){
+    if(due&&confirmedLevel&&!lastCell&&sameLevel?.cells.some(v=>v*100===a))msg('review','Basic unchanged in selected increment month; verify eligibility or deferment'+compare,'चुने गए वृद्धि माह में Basic समान है; पात्रता या स्थगन जाँचें'+compare);
+    else msg('info','Basic unchanged from previous verified month'+compare,'पिछले सत्यापित माह से Basic समान है'+compare);
+   }else if(delta>0&&hits.length&&(!confirmedDni||due)&&canonicalMonth){
+    msg(confirmedLevel&&due?'pass':'info',(confirmedLevel&&due?'Next verified matrix cell; increment matches selected month':'Matches a next MP matrix cell; possible annual increment, verify level and date')+compare,(confirmedLevel&&due?'अगली सत्यापित Cell; चुने गए माह की वृद्धि से मेल':'अगली MP Pay Matrix Cell से मेल; संभावित वार्षिक वृद्धि, Level और तिथि जाँचें')+compare);
+   }else if(delta>0&&hits.length&&!due){
+    msg('info','One-cell increase outside a confirmed increment month; check if delayed increment or revision'+compare,'एक Cell वृद्धि; विलंबित वृद्धि या संशोधन जाँचें'+compare);
+   }else{
+    msg('review','Basic changed; compare promotion, pay fixation, arrears or correction order'+compare,'Basic बदला है; पदोन्नति, वेतन निर्धारण, एरियर या सुधार आदेश से मिलाएँ'+compare);
+   }
+   if(totals&&Number.isFinite(prior.gross))msg('info','Gross: '+classicFormat(prior.gross)+' → '+classicFormat(totals.gross),'Gross: '+classicFormat(prior.gross)+' → '+classicFormat(totals.gross));
+  }else msg('info','No directly preceding verified month for this employee and employer','इस कर्मचारी और नियोक्ता का ठीक पिछला सत्यापित माह उपलब्ध नहीं है');
+ }else if(m&&values.basic>0)msg('info','Enter Employee Code and Employer Name to compare verified months safely','सत्यापित महीनों की सुरक्षित तुलना के लिए Employee Code और Employer Name दर्ज करें');
+ return list;
+}
+function classicReviewOptions(){
+ const levels=typeof mpMatrixData==='undefined'?[]:mpMatrixData.levels;
+ return '<div class="sReviewOptions"><label>'+classicLabel('MP pay level (if applicable)','MP Pay Level (यदि लागू हो)')+'<select aria-label="'+esc(classicLabel('MP pay level','MP Pay Level'))+'" data-sreview="level" onchange="classicReviewContext.level=this.value;classicRefresh()"><option value="">'+classicLabel('Not confirmed','पुष्ट नहीं')+'</option>'+levels.map(r=>'<option value="'+r.level+'" '+(String(r.level)===classicReviewContext.level?'selected':'')+'>Level '+r.level+'</option>').join('')+'</select></label><label>'+classicLabel('Confirmed increment month','पुष्ट वेतनवृद्धि माह')+'<select aria-label="'+esc(classicLabel('Confirmed increment month','पुष्ट वेतनवृद्धि माह'))+'" data-sreview="dni" onchange="classicReviewContext.dni=this.value;classicRefresh()"><option value="">'+classicLabel('Not confirmed','पुष्ट नहीं')+'</option><option value="1" '+(classicReviewContext.dni==='1'?'selected':'')+'>'+classicLabel('January','जनवरी')+'</option><option value="7" '+(classicReviewContext.dni==='7'?'selected':'')+'>'+classicLabel('July','जुलाई')+'</option></select></label></div>';
+}
+function classicShowReview(){
+ const box=$('classic-review-items'),summary=$('classic-review-summary');if(!box||!summary)return;
+ const issues=classicIssueList(classic),missing=issues.filter(x=>x.level==='missing').length,errors=issues.filter(x=>x.level==='error').length,review=issues.filter(x=>x.level==='review').length;
+ summary.textContent=[missing?missing+' '+classicLabel('required missing','अनिवार्य फ़ील्ड खाली'):'',errors?errors+' '+classicLabel('errors','त्रुटियाँ'):'',review?review+' '+classicLabel('to review','समीक्षा हेतु'):''].filter(Boolean).join(' · ')||classicLabel('Checks clear','जाँच ठीक है');
+ summary.dataset.state=errors?'error':missing||review?'review':'pass';
+ for(const select of document.querySelectorAll('#pay [data-sreview]'))if(select.value!==classicReviewContext[select.dataset.sreview])select.value=classicReviewContext[select.dataset.sreview];
+ const signature=JSON.stringify(issues);if(box.dataset.signature!==signature){box.dataset.signature=signature;
+  box.innerHTML=issues.length?'<ul>'+issues.map(x=>'<li class="sReview-'+x.level+'">'+(x.field?'<button type="button" class="sReviewLink" onclick="classicGoField(\''+x.field+'\')">'+esc(x.text)+'</button>':esc(x.text))+'</li>').join('')+'</ul>':'<p>'+classicLabel('No issues found. Review against the original before recording.','कोई त्रुटि नहीं मिली। दर्ज करने से पहले मूल पर्ची से मिलाएँ।')+'</p>';
+ }
+ for(const input of document.querySelectorAll('#pay [data-slip-field]')){
+  const issue=issues.find(x=>x.field===input.dataset.slipField&&x.level==='error');
+  input.setAttribute('aria-invalid',String(Boolean(issue)));
+  input.classList.toggle('sInputError',Boolean(issue));
+  input.setAttribute('aria-required',String(['org','name','month','basic'].includes(input.dataset.slipField)));
+ }
+}
+function classicGoField(k){
+ const e=document.querySelector('#pay [data-slip-field="'+k+'"]');if(!e)return;
+ for(let parent=e.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',behavior:'auto'});
+}
+function classicZoomTools(){
+ return '<div class="sZoomTools" role="group" aria-label="'+esc(classicLabel('Preview zoom','प्रीव्यू ज़ूम'))+'"><button type="button" data-szoom="fit" onclick="classicSetZoom(\'fit\')" aria-pressed="'+(classicZoomMode==='fit')+'" title="'+esc(classicLabel('Fit to width','चौड़ाई में फ़िट'))+'">'+classicLabel('Fit width','फ़िट')+'</button><button type="button" data-szoom="actual" onclick="classicSetZoom(\'actual\')" aria-pressed="'+(classicZoomMode==='actual')+'" title="'+esc(classicLabel('Actual paper width','वास्तविक पृष्ठ चौड़ाई'))+'">100%</button>'+classicActionIcon('Full screen preview','प्रीव्यू फुल स्क्रीन','classicToggleFullscreen()','<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>')+'</div>';
+}
+function classicSetZoom(mode){
+ classicZoomMode=mode==='actual'?'actual':'fit';const v=$('classic-preview');if(v){v.classList.toggle('sActual',classicZoomMode==='actual');if(classicZoomMode==='fit')v.scrollLeft=0}
+ for(const b of document.querySelectorAll('#pay [data-szoom]')){b.setAttribute('aria-pressed',String(b.dataset.szoom===classicZoomMode));if(b.dataset.szoom==='fit'){b.textContent=classicLabel('Fit width','फ़िट');b.title=classicLabel('Fit to width','चौड़ाई में फ़िट')}else b.title=classicLabel('Actual paper width','वास्तविक पृष्ठ चौड़ाई')}
+}
+let classicExpandedFallback=false;
+function classicFullLabel(){
+ const right=document.querySelector('#pay .sRight'),b=right?.querySelector('[onclick="classicToggleFullscreen()"]');if(!b)return;
+ const on=document.fullscreenElement===right||classicExpandedFallback,label=classicLabel(on?'Exit full screen':'Full screen preview',on?'फुल स्क्रीन बंद करें':'प्रीव्यू फुल स्क्रीन');
+ b.setAttribute('title',label);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(on));
+}
+function classicExitFallback(){
+ if(!classicExpandedFallback)return;classicExpandedFallback=false;const right=document.querySelector('#pay .sRight');
+ right?.classList.remove('sPreviewExpanded');right?.removeAttribute('role');right?.removeAttribute('aria-modal');classicFullLabel();
+ right?.querySelector('[onclick="classicToggleFullscreen()"]')?.focus({preventScroll:true});
+}
+async function classicToggleFullscreen(){
+ const right=document.querySelector('#pay .sRight');if(!right)return;
+ if(classicExpandedFallback){classicExitFallback();return}
+ if(document.fullscreenElement===right){await document.exitFullscreen();return}
+ try{if(!right.requestFullscreen)throw Error();await right.requestFullscreen();classicFullLabel()}
+ catch{classicExpandedFallback=true;right.classList.add('sPreviewExpanded');right.setAttribute('role','dialog');right.setAttribute('aria-modal','true');classicFullLabel()}
+}
+function classicPreviewListeners(){
+ document.addEventListener('fullscreenchange',classicFullLabel);
+ document.addEventListener('keydown',e=>{
+  if(!classicExpandedFallback)return;
+  if(e.key==='Escape'){e.preventDefault();classicExitFallback();return}
+  if(e.key==='Tab'){
+   const r=document.querySelector('#pay .sRight'),items=[...r.querySelectorAll('button,summary,input,select,a[href]')].filter(x=>x.offsetParent!==null&&!x.disabled),first=items[0],last=items.at(-1);
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
+  }
+ });
+}
+
 function classicWorkspace(){
  const details=labels=>Object.entries(labels).map(([k,v])=>classicField(k,v)).join('');
- const money=(title,labels,keys,id)=>`<div><h3>${title}</h3>${details(labels)}<div class="sTotal"><b>Total ${id==='sGross'?'Gross':'Deductions'}</b><b id="${id}"></b></div></div>`;
+ const money=(title,labels,name,id,extra='')=>`<details class="sMoneyGroup" ${classicFoldAttr(name)}><summary class="sMoneyHead"><span>${title}</span><b id="${id}">—</b></summary><div class="sMoneyFields">${details(labels)}${extra}</div></details>`;
  const earn={basic:'Basic Salary',da:'Dearness Allowance (DA)',hra:'House Rent Allowance (HRA)',med:'Medical Allowance',conv:'Conveyance Allowance',extra:'Other Earnings',dp:'DP',ir:'IR'};
  const cut={pf:'Provident Fund (PF)',tds:'Income Tax (TDS)',pt:'Professional Tax',vpf:'Voluntary PF',gi:'Group Insurance',lnpf:'Loan (LN.PF)',misc:'Misc. Deductions',nps:'Employee NPS'};
  const more=Object.fromEntries(Object.entries(classicCut).filter(([k])=>!(k in cut)));
@@ -24,11 +152,13 @@ function classicWorkspace(){
  <div class="row"><button class="primary" onclick="document.getElementById('sFile').click()">＋ Choose File</button><input hidden type="file" id="sFile" accept=".pdf,.xlsx,.csv,image/png,image/jpeg,image/webp" onchange="readClassic(this.files[0]);this.value=''">
  ${btn('Clear slip','resetClassic()','flat')+btn(classicMasked?'Show details':'Mask details','toggleClassicMask()','flat')+btn('Load sample','slipSample()','flat')}</div></div></div>
  <div id="classic-status" role="status"></div><div id="classic-import">${classicImportPanel()}</div></section>
- <section class="glass"><h3>Employee & Month Details</h3><div class="classic-form">${details({org:'Employer Name',name:'Employee Name',code:'Employee Code',role:'Designation',scale:'Grade',gp:'PB',month:'Salary Month',days:'Working Days',pan:'PAN',bank:'Bank Name',account:'A/c No.'})}</div></section>
- <section class="glass"><div class="sMoney">${money('Earnings & Allowances',earn,null,'sGross')}${money('Deductions',cut,null,'sCut')}</div><details ${Object.keys(more).some(k=>classic[k])?'open':''}><summary>Other deductions</summary><div class="classic-form">${details(more)}</div></details></section>
- <details class="glass" open><summary>Additional Figures as Printed</summary><div class="classic-form">${details(classicPrinted)}</div><small>For reference only. These do not change net salary.</small></details></div>
- <div class="sRight glass"><div class="row between sBar sPreviewHead"><h3>Live Pay Slip Preview</h3>${classicPreviewActions()}</div>
- <div class="classic-preview" id="classic-preview"></div><p id="classic-math" aria-live="polite"></p>
+ <details class="glass sSection sValidation" ${classicFoldAttr('validation',false)}><summary><span>${classicLabel('Smart validation','स्मार्ट जाँच')}</span><small id="classic-review-summary" aria-live="polite"></small></summary><div id="classic-review-items"></div>${classicReviewOptions()}<small>${classicLabel('Review notices never change the salary; verify the applicable pay level and increment date.','समीक्षा से वेतन नहीं बदलता; लागू Pay Level और वृद्धि तिथि जाँचें।')}</small></details>
+ <details class="glass sSection" ${classicFoldAttr('identity')}><summary>Employee & Month Details</summary><div class="classic-form">${details({org:'Employer Name',name:'Employee Name',code:'Employee Code',role:'Designation',scale:'Grade',gp:'PB',month:'Salary Month',days:'Working Days',pan:'PAN',bank:'Bank Name',account:'A/c No.'})}</div></details>
+ <section class="glass"><div class="sMoney">${money('Earnings & Allowances',earn,'earnings','sGross')}${money('Deductions',cut,'deductions','sCut','<details '+classicFoldAttr('other',Object.keys(more).some(k=>classic[k]))+'><summary>Other deductions</summary><div class="classic-form">'+details(more)+'</div></details>')}</div></section>
+ <details class="glass sSection" ${classicFoldAttr('additional')}><summary>Additional Figures as Printed</summary><div class="classic-form">${details(classicPrinted)}</div><small>For reference only. These do not change net salary.</small></details></div>
+ 
+ <div class="sRight glass"><div class="row between sBar sPreviewHead"><h3>Live Pay Slip Preview</h3><small class="sSessionBadge">${vault?classicLabel('Saved on device','डिवाइस पर सहेजा गया'):classicLabel('Session only','केवल इस सत्र में')}</small>${classicPreviewActions()}</div><div class="sZoomBar">${classicZoomTools()}</div>
+ <div class="classic-preview ${classicZoomMode==='actual'?'sActual':''}" id="classic-preview"></div><p id="classic-math" aria-live="polite"></p>
  <details class="sBar"><summary>Monthly TDS & recorded slips</summary><div id="classic-tracker"></div>${btn('Save slip backup','backupClassic()')}</details></div></div>`
 }
 
@@ -49,12 +179,13 @@ function classicRefresh(){
  try{
   $('slipDate').textContent=m?m.caption+' · FY '+m.fy+'–'+String(m.fy+1).slice(-2):'Select month';
   $('sGross').textContent=$('sCut').textContent='—';
-  const t=classicTotals(classic);$('sGross').textContent=classicFormat(t.gross);$('sCut').textContent=classicFormat(t.cut);view.innerHTML=classicPaper(classic);
+  const t=classicTotals(classic);$('sGross').textContent=classicFormat(t.gross);$('sCut').textContent=classicFormat(t.cut);view.innerHTML='<div class="sPaperFrame">'+classicPaper(classic)+'</div>';
   const monthTds=classic.tds?.trim()?classicFormat(t.tds):'—';
   const shown=(k,p)=>classicLabel(k[0],k[1])+' '+classicFormat(p);
   summary.textContent=shown(['Gross','Gross Pay'],t.gross)+' · '+shown(['Deductions','कुल कटौती'],t.cut)+' · '+shown(['Net pay','Net Pay'],t.net)+' · '+classicLabel('This slip TDS','इस पर्ची का TDS')+' '+monthTds;
   slot.innerHTML=classicTracker();preparePrint();
  }catch(e){$('print').replaceChildren();view.textContent='';summary.textContent=classicLabel('Check amounts. Use only valid non-negative rupee values.','राशियाँ जाँचें। रुपये की वैध, गैर-ऋणात्मक राशि भरें।');slot.innerHTML=''}
+ classicShowReview();classicSetZoom(classicZoomMode);classicFullLabel();
 }
 
 function slipHeader(){
@@ -63,7 +194,7 @@ function slipHeader(){
  const options=$('slipTools');
  options.innerHTML='';
  if(!on)return;
- $('actions').innerHTML='<small>'+(vault?'Vault open':'Session only')+'</small>';
+ $('actions').innerHTML='';
  $('title').innerHTML='Salary Slip Generator <span id="slipDate"></span>';
  options.innerHTML='<span class="cap">Payroll workspace</span><select aria-label="Tax studio state" onchange="pref(\'state\',this.value)">'+['Madhya Pradesh','Other state · manual','PT exempt'].map((n,i)=>{const v=['MP','Other','None'][i];return '<option value="'+v+'" '+(book().state===v?'selected':'')+'>'+n+'</option>'}).join('')+'</select><div class="row">'+btn(classicMasked?'PAN masked':'Mask details','toggleClassicMask()')+'</div>';
  const drop=$('slipDrop');
