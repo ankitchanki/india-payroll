@@ -19,8 +19,8 @@ function classicWorkspace(){
  const cut={pf:'Provident Fund (PF)',tds:'Income Tax (TDS)',pt:'Professional Tax',vpf:'Voluntary PF',gi:'Group Insurance',lnpf:'Loan (LN.PF)',misc:'Misc. Deductions',nps:'Employee NPS'};
  const more=Object.fromEntries(Object.entries(classicCut).filter(([k])=>!(k in cut)));
  return `<div class="slipGrid"><div class="sLeft">
- <section class="glass" id="slipDrop"><div class="row between"><h3>Import & Auto-Fill</h3><span class="sReady">✓ Local parsing ready</span></div>
- <div class="sUpload"><svg width="70" height="72" viewBox="0 0 70 72" aria-hidden="true"><g fill="#deeaff" stroke="#2866d9" stroke-linejoin="round" stroke-linecap="round" stroke-width="4"><path d="M47 60H11Q6 60 6 55V12Q6 7 11 7H32L48 23V40M32 7V23H48M17 35H36M17 45H29"/></g><circle cx="47" cy="53" r="15" fill="#2866d9" stroke="white" stroke-width="3"/><path d="M47 60V47M41 53L47 47L53 53" stroke="white" stroke-width="2.5" fill="none"/></svg><div><h2>Drop PDF or Scanned Slip here</h2><p>PDF up to 50 MB · PNG, JPEG, WebP up to 15 MB · Excel (.xlsx) or CSV</p>
+ <section class="glass" id="slipDrop"><h3 class="sImportHeading"><span>Import & Auto-Fill</span><span>Drop PDF or Scanned Slip here</span></h3>
+ <div class="sUpload"><svg width="70" height="72" viewBox="0 0 70 72" aria-hidden="true"><g fill="#deeaff" stroke="#2866d9" stroke-linejoin="round" stroke-linecap="round" stroke-width="4"><path d="M47 60H11Q6 60 6 55V12Q6 7 11 7H32L48 23V40M32 7V23H48M17 35H36M17 45H29"/></g><circle cx="47" cy="53" r="15" fill="#2866d9" stroke="white" stroke-width="3"/><path d="M47 60V47M41 53L47 47L53 53" stroke="white" stroke-width="2.5" fill="none"/></svg><div><p>PDF up to 50 MB · PNG, JPEG, WebP up to 15 MB · Excel (.xlsx) or CSV</p><span class="sReady">✓ Local parsing ready</span>
  <div class="row"><button class="primary" onclick="document.getElementById('sFile').click()">＋ Choose File</button><input hidden type="file" id="sFile" accept=".pdf,.xlsx,.csv,image/png,image/jpeg,image/webp" onchange="readClassic(this.files[0]);this.value=''">
  ${btn('Clear slip','resetClassic()','flat')+btn(classicMasked?'Show details':'Mask details','toggleClassicMask()','flat')+btn('Load sample','slipSample()','flat')}</div></div></div>
  <div id="classic-status" role="status"></div><div id="classic-import">${classicImportPanel()}</div></section>
@@ -63,9 +63,9 @@ function slipHeader(){
  const options=$('slipTools');
  options.innerHTML='';
  if(!on)return;
- $('actions').innerHTML=btn('Encrypted vault','vaultMenu()', '',6)+'<small>'+(vault?'Vault open':'Session only')+'</small>';
+ $('actions').innerHTML='<small>'+(vault?'Vault open':'Session only')+'</small>';
  $('title').innerHTML='Salary Slip Generator <span id="slipDate"></span>';
- options.innerHTML='<span class="cap">Payroll workspace</span><select aria-label="Tax studio state" onchange="pref(\'state\',this.value)">'+['Madhya Pradesh','Other state · manual','PT exempt'].map((n,i)=>{const v=['MP','Other','None'][i];return '<option value="'+v+'" '+(book().state===v?'selected':'')+'>'+n+'</option>'}).join('')+'</select><div class="row">'+btn(classicMasked?'PAN masked':'Mask details','toggleClassicMask()')+btn(document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode','themeNow();render()')+'</div>'+langWidget();
+ options.innerHTML='<span class="cap">Payroll workspace</span><select aria-label="Tax studio state" onchange="pref(\'state\',this.value)">'+['Madhya Pradesh','Other state · manual','PT exempt'].map((n,i)=>{const v=['MP','Other','None'][i];return '<option value="'+v+'" '+(book().state===v?'selected':'')+'>'+n+'</option>'}).join('')+'</select><div class="row">'+btn(classicMasked?'PAN masked':'Mask details','toggleClassicMask()')+'</div>';
  const drop=$('slipDrop');
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
  drop.ondragleave=()=>drop.classList.remove('over');

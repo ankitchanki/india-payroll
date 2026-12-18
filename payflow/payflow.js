@@ -70,6 +70,48 @@ function pfSidebarButton(label,action,style){
  return '<button type="button" class="pfSidebarToggle '+style+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="'+action+'">'+
  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg></button>';
 }
+
+const pfPrefIcon=(path,cls='')=>'<svg class="'+cls+'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+const pfPanelGlyph=()=>pfPrefIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>','pfPanelGlyph');
+function pfSidebarPrefMarkup(){
+ return '<div class="pfPreferences" role="group" aria-label="Appearance and language / रूप और भाषा" translate="no">'+
+ '<button type="button" class="pfThemeToggle" onclick="pfToggleTheme()">'+
+ pfPrefIcon('<path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9.2 9.2 0 1 0 20.8 14.4z"/>','pfMoon')+
+ pfPrefIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>','pfSun')+'</button>'+
+ langWidget()+
+ '<button type="button" class="pfLanguageToggle" onclick="setInterfaceLanguage(interfaceLanguage===\'en\'?\'hi\':\'en\')"><span aria-hidden="true"></span></button></div>';
+}
+function pfSyncSidebarPrefs(){
+ const dark=document.documentElement.dataset.theme==='dark',hi=interfaceLanguage==='hi';
+ for(const root of document.querySelectorAll('.pfPreferences')){
+  const theme=root.querySelector('.pfThemeToggle'),lang=root.querySelector('.pfLanguageToggle');
+  const t=uiMessage(dark?'Switch to light mode':'Switch to dark mode',dark?'लाइट मोड चालू करें':'डार्क मोड चालू करें');
+  theme.setAttribute('aria-label',t);theme.setAttribute('title',t);theme.setAttribute('aria-pressed',String(dark));
+  const l=hi?'भाषा: हिंदी। English में बदलें':'Language: English. Switch to हिंदी';
+  lang.setAttribute('aria-label',l);lang.setAttribute('title',l);
+  const span=lang.querySelector('span');if(span.textContent!==(hi?'हि':'EN'))span.textContent=hi?'हि':'EN';
+  for(const b of root.querySelectorAll('.langPair button'))b.setAttribute('aria-pressed',String(b.dataset.locale===interfaceLanguage));
+ }
+}
+function pfToggleTheme(){
+ const dark=document.documentElement.dataset.theme==='dark';
+ $('theme').value=dark?'light':'dark';appearance();
+}
+function pfInstallSidebarPrefs(aside,label,open,id){
+ const brand=aside.querySelector('.brand');
+ if(brand){
+  let button=brand.querySelector('.pfBrandToggle');
+  if(!button){
+   const mark=brand.querySelector('.mark');
+   brand.insertAdjacentHTML('afterbegin','<button type="button" class="pfBrandToggle" translate="no" onclick="pfToggleSidebar()">'+pfPanelGlyph()+'</button>');
+   button=brand.querySelector('.pfBrandToggle');if(mark)button.prepend(mark);
+  }
+  button.setAttribute('title',label);button.setAttribute('aria-label',label);button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-controls',id);
+ }
+ if(!aside.querySelector('.pfPreferences'))aside.insertAdjacentHTML('beforeend',pfSidebarPrefMarkup());
+ pfSyncSidebarPrefs();
+}
+
 function pfSidebarApply(){
  const root=pfSidebarRoot();if(!root)return;
  const aside=root.querySelector('aside'),main=root.querySelector('main'),header=root.querySelector('.workspace-header,.pfHeader');
@@ -84,6 +126,7 @@ function pfSidebarApply(){
  const label=mobile?(open?uiMessage('Close sidebar','साइडबार बंद करें'):uiMessage('Open sidebar','साइडबार खोलें')):open?uiMessage('Collapse sidebar','साइडबार छोटा करें'):uiMessage('Expand sidebar','साइडबार बड़ा करें');
  if(!toggle){header.insertAdjacentHTML('afterbegin',pfSidebarButton(label,'pfToggleSidebar()','pfSidebarLaunch'));toggle=header.querySelector('.pfSidebarLaunch')}
  toggle.setAttribute('aria-label',label);toggle.setAttribute('title',label);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-controls',id);
+ pfInstallSidebarPrefs(aside,label,open,id);
  if(!aside.querySelector('.pfSidebarClose'))aside.insertAdjacentHTML('afterbegin',pfSidebarButton(uiMessage('Close sidebar','साइडबार बंद करें'),'pfCloseDrawer()','pfSidebarClose'));
  if(!root.querySelector('.pfDrawerOverlay'))root.insertAdjacentHTML('afterbegin','<button type="button" class="pfDrawerOverlay" tabindex="-1" aria-hidden="true" onclick="pfCloseDrawer()"></button>');
  const nav=aside.querySelector('.nav');
@@ -166,7 +209,7 @@ function render(){scheduleVault();
  $('actions').innerHTML='<select aria-label="Payroll month" id="month" onchange="period(+this.value)">'+options(months,month)+'</select>'+(page===0?btn('Add employee','edit()','primary',4):page<3&&person?picker():'');
  $('notice').innerHTML='<span>'+esc(db.org)+' &nbsp; · &nbsp; '+(db.demo?'Fictional sample':'Local workspace')+' &nbsp; · &nbsp; '+(month<=db.closed?'Locked figures':'Draft estimates')+'</span>'+(db.demo?btn('Start empty','resetData(false)','flat'):(vault?'<span class="saveState">'+esc(vaultState)+'</span>':'<span class="chip">Session only</span>'));
  $('content').innerHTML=page===0?register():page===3?audit():page===4?classicWorkspace():page===5?frSettings():page===6?matrixWorkspace():!person?'<div class="glass pad">No active staff in this month. Choose another month or add staff in Payroll.</div>':page===1?plan():studio();
- $('actions').insertAdjacentHTML('beforeend',btn('Encrypted vault','vaultMenu()'));if(!person&&(page===1||page===2))$('content').innerHTML='<section class="glass emptyPF"><h2>No active employees</h2><p>Select another month or add an employee in Payroll.</p>'+btn('Open payroll','go(0)','primary')+'</section>';
+ if(!person&&(page===1||page===2))$('content').innerHTML='<section class="glass emptyPF"><h2>No active employees</h2><p>Select another month or add an employee in Payroll.</p>'+btn('Open payroll','go(0)','primary')+'</section>';
  if(page===0)list();if(page===1&&person)simulate();if(page===2&&person)preview();slipHeader();if(page===4)classicRefresh();preparePrint();if(!inTax)markView()
 }
 const metric=(title,value,desc,i,hero=false)=>'<div class="glass metric '+(hero?'hero':'')+'">'+(hero?'<svg class="wave" viewBox="0 0 350 160" preserveAspectRatio="none">'+Array.from({length:14},(_,j)=>'<path fill="none" stroke="#fff" opacity=".17" d="M100 '+(184-j*2)+'Q240 '+(172-j*6)+' 290 '+(92-j*4)+'T380 '+(56-j*6)+'"/>').join('')+'</svg>':'')+'<div><div class="row">'+icon(i)+title+'</div><strong>'+rs(value)+'</strong><small>'+desc+'</small></div></div>';
@@ -413,7 +456,7 @@ function selfTest(){
 function runChecks(){let t=selfTest();$('checks').innerHTML='<strong>'+t.filter(x=>x[1]).length+' / '+t.length+' passed</strong>'+t.map(([s,b])=>'<small class="'+(b?'success':'bad')+'">'+(b?'Pass':'FAIL')+' · '+s+'</small>').join('')}
 
 const media=matchMedia('(prefers-color-scheme:dark)');
-function appearance(){let t=$('theme').value;document.documentElement.dataset.theme=t==='auto'?(media.matches?'dark':'light'):t;try{localStorage.setItem('pf-theme',t)}catch{}}
+function appearance(){let t=$('theme').value;document.documentElement.dataset.theme=t==='auto'?(media.matches?'dark':'light'):t;try{localStorage.setItem('pf-theme',t)}catch{}pfSyncSidebarPrefs()}
 
 let inTax=true,section=0,yr=1,masked=true,docmode=0,revision=0,drafts={},busy=false;
 const names=['Documents','Diagnostics','Optimizer','Year on year','Print Studio','Reconcile','Filing','Finances','Govt pay','Dashboard'],heads=['Personal Tax Auditor','Compliance review','Old vs. new regime','Year-on-year comparison','A4 Print Studio','Source reconciliation','Filing & credits','Financial planning','Government pay','Dashboard'],years=['FY 2025–26','TY 2026–27'];
@@ -816,7 +859,7 @@ function quick(b){
  return `<h3>Tax Regime Comparison</h3>${[n,o].map(r=>`<div class="pfStat"><span>${r.old?'Old Regime':'New Regime (Default)'}: <strong>${rs(r.total)}</strong></span>${!tie&&ready(b)&&win.old===r.old?'<span class="pfBadge">Recommended (Lower Tax)</span>':''}</div><div class="pfTrack"><div style="width:${100*r.total/Math.max(n.total,o.total,1)}%"></div></div>`).join('')}<div class="pfInfo">ⓘ　${ready(b)?(tie?'Equal tax':labelReg(win)+' regime saves '+rs(saving))+' · '+balance(win,b):'Upload a document or enter amounts to calculate tax liability.'}</div>${btn('Compare & Optimize Regimes →','taxGo(2)')}`
 }
 function clearBook(example){if((Object.keys(book().v).length||yearDocs().length||book().plan||book().govPlan)&&!confirm('Replace entries for '+years[yr]+'?'))return;checkpoint('Replaced year');books[yr]=example?setDemo(yr):newBook();if(!yr&&example){books[0].v.epfer=21600;books[0].v.pf=21600}touch(false);draw()}
-function backupBook(){if(!confirm('Export unencrypted worksheet? Keep private. For full history and scenarios use the encrypted vault.'))return;saveFile('Personal_tax_'+(2025+yr)+'.json',JSON.stringify(restorePersonal(book()).restored),'application/json')}
+function backupBook(){if(!confirm('Export unencrypted worksheet? Keep private.'))return;saveFile('Personal_tax_'+(2025+yr)+'.json',JSON.stringify(restorePersonal(book()).restored),'application/json')}
 function usePayroll(){
  let e=current();if(!e)return toast('Select an active employee in Payroll first.');
  if(!confirm('Replace TY 2026–27 with '+e.id+' annual payroll figures? This includes projected months.'))return;
@@ -865,7 +908,7 @@ function frFold(title,copy,actions=''){
  return '<details class="frFold"><summary>'+title+'</summary><p>'+copy+'</p>'+(actions?'<div class="row">'+actions+'</div><br>':'')+'</details>';
 }
 function frRail(){
- return '<section class="frRail" aria-label="Payroll context"><h2>Payroll context</h2><p>'+esc(months[month])+' · '+(month<=db.closed?'Locked figures':'Draft estimates')+'</p><p>'+active().length+' active employees</p><h3>Local workspace</h3><p>Your data stays in this browser. Nothing is uploaded.</p>'+btn(vault?'Device save settings':existingVault()?'Resume saved draft':'Save on this device','vaultMenu()')+btn('Backup JSON','backup()')+'</section>';
+ return '<section class="frRail" aria-label="Payroll context"><h2>Payroll context</h2><p>'+esc(months[month])+' · '+(month<=db.closed?'Locked figures':'Draft estimates')+'</p><p>'+active().length+' active employees</p><h3>Local workspace</h3><p>Your data stays in this browser. Nothing is uploaded.</p>'+btn('Backup JSON','backup()')+'</section>';
 }
 
 function frShownTotals(arr){
@@ -931,7 +974,7 @@ function printNow(){
 }
 
 function sources(){
- return `<details class="glass compact"><summary>Calculation scope & official references</summary><div class="help"><p>Checked 17 December 2026. Ordinary Indian resident salary, interest and eligible self-occupied housing only. PAN and bank masking changes display only. Keep downloads private. Data stays on this device. Save before leaving or turn on encrypted autosave. No online filing or professional certification.</p>
+ return `<details class="glass compact"><summary>Calculation scope & official references</summary><div class="help"><p>Checked 17 December 2026. Ordinary Indian resident salary, interest and eligible self-occupied housing only. PAN and bank masking changes display only. Keep downloads private. Data stays on this device. Download a backup before leaving. No online filing or professional certification.</p>
  <p>FY 2025–26 uses AY 2026–27. TY 2026–27 uses the new Act. In both years confirm residency, supporting documents, employee category, tax credits and form eligibility. Tax after annual rounding may differ from actual assessment.</p>
  <p>${[
  ['Current Act §§16–19, 124, 153, 156, 202, 516','https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf'],
@@ -949,10 +992,10 @@ function draw(){
  if(!inTax)return;
  let b=book(),pass=analyticalChecks().filter(t=>t[1]).length;
  $('personal').innerHTML=`<aside class="glass">${$('pay').querySelector('.brand').outerHTML.replace('id="logo"','id="logoCA"').replace('url(#logo)','url(#logoCA)')}<nav class="nav" aria-label="Tax workspaces">${names.map((n,i)=>btn(n,'taxGo('+i+')',i===section?'on':'',[7,3,1,0,2,6,3,1,0,0][i])).join('')}</nav><div class="tail desk-tail"><section class="deskTools" aria-label="Personal CA settings"><span class="cap">Personal CA</span><div class="desk-control-grid"><select aria-label="Professional tax state" onchange="pref('state',this.value)"><option value="MP">Madhya Pradesh</option><option value="Other" ${b.state==='Other'?'selected':''}>Other state · manual</option><option value="None" ${b.state==='None'?'selected':''}>PT exempt</option></select>
- ${btn(masked?'PAN masked':'Mask details','masked=!masked;draw()')+btn(document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode','themeNow()')}</div>${langWidget()}</section>${btn('Payroll','openRegister()','',6)}<small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Save before closing or enable encrypted autosave.</small><small class="filing-language">ITR-1 and A4 documents keep their English filing labels.</small></div></aside>
+ ${btn(masked?'PAN masked':'Mask details','masked=!masked;draw()')}</div></section>${btn('Payroll','openRegister()','',6)}<small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Download a backup before closing.</small><small class="filing-language">ITR-1 and A4 documents keep their English filing labels.</small></div></aside>
  <main class="stack studioMain">
  <header class="pfHeader"><div><div class="trail">PayFlow　/　${section===9?'Home':'Personal CA　/　'+names[section]}</div><div class="row"><h1>${heads[section]}</h1><select aria-label="Year" onchange="yearGo(+this.value)">${years.map((n,i)=>`<option value="${i}" ${yr===i?'selected':''}>${n}</option>`).join('')}</select>${btn('CA Self-Audit: '+pass+'/8 '+(pass===8?'Verified ✓':'passed'),'testsOpen()',pass===8?'pfBadge':'bad')}</div></div><div class="row">${deskBar()}${classicHeaderButton()}</div></header>
-  <div class="labels"><span class="chip">${yr?'Tax year 2026–27':'AY 2026–27'}</span><span id="filename">${statusOf(b)}</span><span>·</span><span>${vault?'Encrypted autosave':'Private session'}</span></div>
+  <div class="labels"><span class="chip">${yr?'Tax year 2026–27':'AY 2026–27'}</span><span id="filename">${statusOf(b)}</span><span>·</span><span>${vault?'Saved on device':'Private session'}</span></div>
  ${[editor,diagnostics,optimizer,yoy,studioCA,evidence,filing,finance,govPay,dashboard][section]()}${section===2?opportunities(b):''}${sources()}</main>`;
  const drop=$('drop');if(drop){const tabs=document.querySelector('#personal .pfTabs'),active=tabs.querySelector('.selected');tabs.scrollLeft=active.getBoundingClientRect().left-tabs.getBoundingClientRect().left-(tabs.clientWidth-active.offsetWidth)/2;drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');batch(e.dataTransfer.files,yr,b.monthly)}}
  markView();if(section===4)wireSheet();else{$('print').innerHTML='';document.body.classList.remove('invalidprint')}
@@ -962,7 +1005,7 @@ let interfaceLanguage='en';
 try{if(localStorage.getItem('pf-language')==='hi')interfaceLanguage='hi'}catch{}
 stageNames.forEach((n,i)=>{for(const prefix of ['', '●　','● '])HI[prefix+(i+1)+'. '+n]=prefix+(i+1)+'. '+['प्रोफ़ाइल और सेटिंग','आय और वेतन','ब्याज और आवास','कटौतियाँ (80C / 80D)','मिलान और समीक्षा'][i]});
 ['Salary','Housing','Deductions','Review'].forEach((n,i)=>HI['Save & Continue to '+n+' →']='सहेजें और '+['वेतन','आवास','कटौती','समीक्षा'][i]+' पर जाएँ →');
-const langWidget=()=>`<div class="langPair" role="group" aria-label="Language / भाषा" translate="no">${['en','hi'].map(code=>`<button type="button" data-locale="${code}" aria-label="${code==='en'?'English':'हिंदी'}" aria-pressed="${interfaceLanguage===code}" onclick="setInterfaceLanguage(this.dataset.locale)">${code.toUpperCase()}</button>`).join('')}</div>`;
+const langWidget=()=>`<div class="langPair" role="group" aria-label="Language / भाषा" translate="no">${['en','hi'].map(code=>`<button type="button" data-locale="${code}" aria-label="${code==='en'?'English':'हिंदी'}" aria-pressed="${interfaceLanguage===code}" onclick="setInterfaceLanguage(this.dataset.locale)">${code==='en'?'English':'हिंदी'}</button>`).join('')}</div>`;
 const protectSelectors='script,style,#print,.paper,.taxpaper,.person,[contenteditable=true],textarea,[translate=no]';
 const localeText=new WeakMap(),localeAttrs=new WeakMap();
 const HINDI_MONTHS={January:'जनवरी',February:'फ़रवरी',March:'मार्च',April:'अप्रैल',May:'मई',June:'जून',July:'जुलाई',August:'अगस्त',September:'सितंबर',October:'अक्टूबर',November:'नवंबर',December:'दिसंबर'};
@@ -1270,10 +1313,11 @@ async function readClassic(file){
 
 function initApp(){deskKeys();pfSidebarListeners();
  try{let saved=localStorage.getItem('pf-theme');if(['auto','light','dark'].includes(saved))$('theme').value=saved}catch{}
+ const note=$('pay').querySelector('.tail .privacy-note');if(note)note.textContent="Your data stays in this browser. Nothing is uploaded. Download a backup before closing.";
  $('theme').onchange=appearance;media.addEventListener('change',()=>{appearance();if(inTax)draw()});appearance();render();draw();
  window.addEventListener('resize',()=>{if(inTax&&section===4)sizePage()});
  window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
- $('pay').querySelector('.tail').insertAdjacentHTML('afterbegin',langWidget());observeInterface()
+ observeInterface()
 }
 
 /* PayFlow Desk 2 · personal records stay on the device */
@@ -1317,7 +1361,7 @@ function periodsLeft(b=book(),y=yr){
 function switchPage(s){section=s;switchMode(true)}
 function searchDesk(){
  modal('Search PayFlow','<input type="search" placeholder="Workspace or salary field" id="findPF" autocomplete="off"><div id="matches" class="stack"></div>','');
- let box=$('findPF');box.oninput=()=>{let query=box.value.toLowerCase().trim();let choices=[...names.map((s,i)=>[s,'switchPage('+i+')']),['Payroll','openRegister()'],['Salary Slip Generator','openClassicFromHeader()'],['Payroll Settings','openRegister(5)'],['MP 7th Pay Matrix','matrixOpen()'],['Encrypted vault','vaultMenu()'],...ids.map(k=>[fields[k],"switchPage(0);focusField('"+k+"')"])];
+ let box=$('findPF');box.oninput=()=>{let query=box.value.toLowerCase().trim();let choices=[...names.map((s,i)=>[s,'switchPage('+i+')']),['Payroll','openRegister()'],['Salary Slip Generator','openClassicFromHeader()'],['Payroll Settings','openRegister(5)'],['MP 7th Pay Matrix','matrixOpen()'],...ids.map(k=>[fields[k],"switchPage(0);focusField('"+k+"')"])];
  $('matches').innerHTML=choices.filter(([n])=>n.toLowerCase().includes(query)).slice(0,14).map(([n,fn])=>btn(esc(n),"$('modal').close();"+fn)).join('')||'No matching field.'};box.oninput();box.focus()
 }
 const idigest=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -1566,8 +1610,7 @@ async function vaultAction(mode){
  try{
  let pass=$('secret')?.value,raw=existingVault(),next,restored;if(busy)throw Error('Finish importing first.');
  if(mode==='new'){
- ok(!raw,'Unlock the existing vault first.');ok(pass.length>=12&&pass===$('again').value,'Use 12 or more characters and repeat the same passphrase.');
- let salt=crypto.getRandomValues(new Uint8Array(16));next={salt,key:await derive(pass,salt)}
+ throw Error('New encrypted autosave is no longer available.');
  }else{
  let fromFile=mode==='file';
  if(fromFile){let f=$('restorePF').files[0];ok(f&&f.size<15000000,'Select a PayFlow encrypted backup under 15 MB.');raw=await f.text()}
@@ -1595,9 +1638,9 @@ async function lockDesk(){
 }
 function vaultMenu(){
  let stored=existingVault();
- modal('Encrypted vault',`<p>Save payroll and both tax years in this browser with a private passphrase. Salary slip drafts, recorded slip months, PDF originals and print edits stay in memory. Save slips separately before locking. Back up before clearing browser storage. Lost passphrases cannot be recovered.</p>
+ modal('Recover saved data',`<p>Recover an existing protected workspace using its original passphrase. New encrypted autosave is no longer offered. Keep downloaded backups private.</p>
  ${vault?`<div class="row">${btn('Download encrypted backup','exportVault()','primary')+btn('Lock now','lockDesk()')}</div><small>Auto-lock after 10 minutes without activity. Finish print edits first.</small>`:
- `<label>Passphrase<input type="password" autocomplete="off" id="secret" maxlength="256"></label>${stored?btn('Unlock saved workspace',"vaultAction('open')",'primary'):`<label>Repeat for a new vault<input type="password" autocomplete="off" id="again" maxlength="256"></label>${btn('Enable encrypted autosave',"vaultAction('new')",'primary')}<hr><label>Encrypted backup<input type="file" accept=".pfv" id="restorePF"></label>${btn('Restore backup',"vaultAction('file')")}`}`}
+ `<label>Passphrase<input type="password" autocomplete="off" id="secret" maxlength="256"></label>${stored?btn('Unlock saved workspace',"vaultAction('open')",'primary'):''}<hr><label>Encrypted backup<input type="file" accept=".pfv" id="restorePF"></label>${btn('Restore backup',"vaultAction('file')")}`}
  ${stored?btn('Delete device copy','removeVault()','flat'):''}<small>PBKDF2-SHA256 · AES-256-GCM · No online account</small>`,'');
  $('form').onsubmit=e=>e.preventDefault()
 }
@@ -1608,12 +1651,12 @@ function deskKeys(){
  window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!$('modal').open){e.preventDefault();searchDesk()}});
 }
 function deskBar(){
- return `<div class="row between toolsPF"><div class="row">${btn('⌕  Search (Ctrl+K)','searchDesk()')+btn('↶  Undo','revert(false)')+btn('↷  Redo','revert(true)')}</div><div class="row">${vault?'<small class="saveState">'+esc(vaultState)+'</small>'+btn('Lock now','lockDesk()'):''}${btn(!vault&&existingVault()?'Unlock saved workspace':'Encrypted vault','vaultMenu()','',6)}</div></div>`
+ return `<div class="row between toolsPF"><div class="row">${btn('⌕  Search (Ctrl+K)','searchDesk()')+btn('↶  Undo','revert(false)')+btn('↷  Redo','revert(true)')}</div><div class="row">${vault?'<small class="saveState">'+esc(vaultState)+'</small>'+btn('Lock now','lockDesk()'):''}</div></div>`
 }
 
 
 Object.assign(HI,{
-'Reconcile':'मिलान','Filing':'रिटर्न दाख़िला','Finances':'वित्त योजना','Govt pay':'सरकारी वेतन','Government pay':'सरकारी वेतन','Filing & credits':'रिटर्न और कर क्रेडिट','Source reconciliation':'दस्तावेज़ों का मिलान','Financial planning':'वित्तीय योजना','⌕  Search (Ctrl+K)':'खोजें · Ctrl K','Search PayFlow':'PayFlow में खोजें','Workspace or salary field':'कार्यस्थान या वेतन का विवरण','Undo':'पिछला बदलाव हटाएँ','Redo':'फिर से लागू करें','Encrypted vault':'सुरक्षित भंडार','Lock now':'लॉक करें','Choose files':'फ़ाइलें चुनें','Monthly CSV':'मासिक CSV','Verify tax credits':'कर क्रेडिट जाँचें','Confirm your inputs':'भरी हुई जानकारी की पुष्टि करें','Add gross, basic and TDS':'सकल वेतन, मूल वेतन और टीडीएस भरें','Tax-saving options':'कर बचत के विकल्प','Cash cost after saving':'बचत के बाद ख़र्च','Unused limit':'शेष सीमा','Option':'विकल्प','Filing checklist':'रिटर्न की जाँच सूची','Credits reviewed':'कर क्रेडिट की जाँच पूरी','Check worksheet':'आँकड़े जाँचें','Recent changes':'हाल के बदलाव','Export activity':'बदलाव की सूची सहेजें','View diagnostics':'त्रुटियाँ देखें','Compare years':'वर्षों की तुलना','Monthly cash flow':'मासिक आय और ख़र्च','Bills and EMIs':'बिल और किस्तें','Retirement saving':'सेवानिवृत्ति की बचत','Available after expenses':'ख़र्च के बाद शेष','Living expenses / month':'मासिक घरेलू ख़र्च','EMIs / month':'मासिक किस्तें','Liquid reserve':'तुरंत उपलब्ध बचत','Reserve coverage':'ख़र्च के लिए बचत','Bonus, arrears and salary growth':'बोनस, बकाया और वेतन वृद्धि','Additional bonus':'अतिरिक्त बोनस','Additional taxable arrears':'अतिरिक्त कर योग्य बकाया','Monthly taxable increase':'मासिक कर योग्य वृद्धि','Future eligible pay periods':'शेष पात्र वेतन माह','Additional pay':'अतिरिक्त वेतन','Revised old tax':'पुरानी व्यवस्था में संशोधित कर','Revised new tax':'नई व्यवस्था में संशोधित कर','Retirement projection':'सेवानिवृत्ति का अनुमान','Opening retirement fund':'अभी तक जमा राशि','Monthly investment':'मासिक निवेश','Assumed annual return %':'अनुमानित वार्षिक प्रतिफल %','Investment years':'निवेश की अवधि (वर्ष)','MP · monthly pay register':'मध्य प्रदेश · मासिक वेतन पंजी','Import slips':'वेतन पर्चियाँ जोड़ें','Compare sources':'स्रोतों का मिलान','7th pay matrix · scenario':'सातवें वेतनमान में संभावित बदलाव','Pay event':'वेतन में बदलाव','Effective month':'प्रभावी माह','Current monthly basic':'वर्तमान मासिक मूल वेतन','Annual increment':'वार्षिक वेतन वृद्धि','Promotion':'पदोन्नति','Arrears already paid':'पहले मिले एरियर','Recovery in period':'अवधि में वसूली','Ordered level cells':'वेतन स्तर की सेल क्रम से भरें','Order reference and rate dates':'आदेश का संदर्भ और दर की तारीख़ें','Compare source documents':'मूल दस्तावेज़ों का मिलान','No sources for this year':'इस वर्ष के लिए दस्तावेज़ नहीं हैं','Source type':'दस्तावेज़ का प्रकार','Salary month':'वेतन माह','Mark reviewed':'जाँच पूरी हुई','Remove':'हटाएँ','Locate a value':'राशि खोजें','View original':'मूल पन्ना देखें','Select unambiguous blanks':'बिना मतभेद वाली खाली प्रविष्टियाँ चुनें','Apply selected values':'चुनी गई जानकारी लागू करें','Keep worksheet':'पहले का मान रखें','Back to worksheet':'फ़ॉर्म पर लौटें','Check difference':'अंतर जाँचें','Source':'स्रोत','Monthly difference':'मासिक अंतर','Passphrase':'पासफ़्रेज़','Enable encrypted autosave':'अपने आप सुरक्षित सहेजना चालू करें','Unlock saved workspace':'सहेजा हुआ काम खोलें','Restore backup':'बैकअप से वापस लाएँ','Repeat for a new vault':'नए भंडार के लिए पासफ़्रेज़ दोहराएँ','Encrypted backup':'एन्क्रिप्टेड बैकअप','Delete device copy':'इस डिवाइस से हटाएँ','Download encrypted backup':'एन्क्रिप्टेड बैकअप डाउनलोड करें','Saved on device':'डिवाइस पर सहेजा गया','Save failed':'सहेजा नहीं जा सका','Saving':'सहेजा जा रहा है','Encrypted autosave':'एन्क्रिप्टेड रूप में अपने आप सहेजना','Your data stays in this browser. Nothing is uploaded. Save before closing or enable encrypted autosave.':'आपका डेटा सिर्फ़ इसी ब्राउज़र में रहता है। इसे कहीं भेजा नहीं जाता। बंद करने से पहले सहेज लें या एन्क्रिप्टेड रूप में अपने आप सहेजना चालू करें।','Save payroll and both tax years in this browser with a private passphrase. Salary slip drafts, recorded slip months, PDF originals and print edits stay in memory. Save slips separately before locking. Back up before clearing browser storage. Lost passphrases cannot be recovered.':'अपना पासफ़्रेज़ बनाकर वेतन और दोनों वर्षों की जानकारी इसी ब्राउज़र में सहेजें। मूल PDF और प्रिंट में किए बदलाव सहेजे नहीं जाते। ब्राउज़र का डेटा मिटाने से पहले बैकअप लें। पासफ़्रेज़ खोने पर डेटा वापस नहीं मिलेगा।',
+'Recover saved data':'सहेजा हुआ डेटा वापस लाएँ','Restore previous backup':'पुराना बैकअप वापस लाएँ','Your data stays in this browser. Nothing is uploaded. Download a backup before closing.':'आपका डेटा सिर्फ़ इसी ब्राउज़र में रहता है। इसे कहीं भेजा नहीं जाता। बंद करने से पहले बैकअप डाउनलोड कर लें।','Reconcile':'मिलान','Filing':'रिटर्न दाख़िला','Finances':'वित्त योजना','Govt pay':'सरकारी वेतन','Government pay':'सरकारी वेतन','Filing & credits':'रिटर्न और कर क्रेडिट','Source reconciliation':'दस्तावेज़ों का मिलान','Financial planning':'वित्तीय योजना','⌕  Search (Ctrl+K)':'खोजें · Ctrl K','Search PayFlow':'PayFlow में खोजें','Workspace or salary field':'कार्यस्थान या वेतन का विवरण','Undo':'पिछला बदलाव हटाएँ','Redo':'फिर से लागू करें','Encrypted vault':'सुरक्षित भंडार','Lock now':'लॉक करें','Choose files':'फ़ाइलें चुनें','Monthly CSV':'मासिक CSV','Verify tax credits':'कर क्रेडिट जाँचें','Confirm your inputs':'भरी हुई जानकारी की पुष्टि करें','Add gross, basic and TDS':'सकल वेतन, मूल वेतन और टीडीएस भरें','Tax-saving options':'कर बचत के विकल्प','Cash cost after saving':'बचत के बाद ख़र्च','Unused limit':'शेष सीमा','Option':'विकल्प','Filing checklist':'रिटर्न की जाँच सूची','Credits reviewed':'कर क्रेडिट की जाँच पूरी','Check worksheet':'आँकड़े जाँचें','Recent changes':'हाल के बदलाव','Export activity':'बदलाव की सूची सहेजें','View diagnostics':'त्रुटियाँ देखें','Compare years':'वर्षों की तुलना','Monthly cash flow':'मासिक आय और ख़र्च','Bills and EMIs':'बिल और किस्तें','Retirement saving':'सेवानिवृत्ति की बचत','Available after expenses':'ख़र्च के बाद शेष','Living expenses / month':'मासिक घरेलू ख़र्च','EMIs / month':'मासिक किस्तें','Liquid reserve':'तुरंत उपलब्ध बचत','Reserve coverage':'ख़र्च के लिए बचत','Bonus, arrears and salary growth':'बोनस, बकाया और वेतन वृद्धि','Additional bonus':'अतिरिक्त बोनस','Additional taxable arrears':'अतिरिक्त कर योग्य बकाया','Monthly taxable increase':'मासिक कर योग्य वृद्धि','Future eligible pay periods':'शेष पात्र वेतन माह','Additional pay':'अतिरिक्त वेतन','Revised old tax':'पुरानी व्यवस्था में संशोधित कर','Revised new tax':'नई व्यवस्था में संशोधित कर','Retirement projection':'सेवानिवृत्ति का अनुमान','Opening retirement fund':'अभी तक जमा राशि','Monthly investment':'मासिक निवेश','Assumed annual return %':'अनुमानित वार्षिक प्रतिफल %','Investment years':'निवेश की अवधि (वर्ष)','MP · monthly pay register':'मध्य प्रदेश · मासिक वेतन पंजी','Import slips':'वेतन पर्चियाँ जोड़ें','Compare sources':'स्रोतों का मिलान','7th pay matrix · scenario':'सातवें वेतनमान में संभावित बदलाव','Pay event':'वेतन में बदलाव','Effective month':'प्रभावी माह','Current monthly basic':'वर्तमान मासिक मूल वेतन','Annual increment':'वार्षिक वेतन वृद्धि','Promotion':'पदोन्नति','Arrears already paid':'पहले मिले एरियर','Recovery in period':'अवधि में वसूली','Ordered level cells':'वेतन स्तर की सेल क्रम से भरें','Order reference and rate dates':'आदेश का संदर्भ और दर की तारीख़ें','Compare source documents':'मूल दस्तावेज़ों का मिलान','No sources for this year':'इस वर्ष के लिए दस्तावेज़ नहीं हैं','Source type':'दस्तावेज़ का प्रकार','Salary month':'वेतन माह','Mark reviewed':'जाँच पूरी हुई','Remove':'हटाएँ','Locate a value':'राशि खोजें','View original':'मूल पन्ना देखें','Select unambiguous blanks':'बिना मतभेद वाली खाली प्रविष्टियाँ चुनें','Apply selected values':'चुनी गई जानकारी लागू करें','Keep worksheet':'पहले का मान रखें','Back to worksheet':'फ़ॉर्म पर लौटें','Check difference':'अंतर जाँचें','Source':'स्रोत','Monthly difference':'मासिक अंतर','Passphrase':'पासफ़्रेज़','Enable encrypted autosave':'अपने आप सुरक्षित सहेजना चालू करें','Unlock saved workspace':'सहेजा हुआ काम खोलें','Restore backup':'बैकअप से वापस लाएँ','Repeat for a new vault':'नए भंडार के लिए पासफ़्रेज़ दोहराएँ','Encrypted backup':'एन्क्रिप्टेड बैकअप','Delete device copy':'इस डिवाइस से हटाएँ','Download encrypted backup':'एन्क्रिप्टेड बैकअप डाउनलोड करें','Saved on device':'डिवाइस पर सहेजा गया','Save failed':'सहेजा नहीं जा सका','Saving':'सहेजा जा रहा है','Encrypted autosave':'एन्क्रिप्टेड रूप में अपने आप सहेजना','Your data stays in this browser. Nothing is uploaded. Save before closing or enable encrypted autosave.':'आपका डेटा सिर्फ़ इसी ब्राउज़र में रहता है। इसे कहीं भेजा नहीं जाता। बंद करने से पहले सहेज लें या एन्क्रिप्टेड रूप में अपने आप सहेजना चालू करें।','Save payroll and both tax years in this browser with a private passphrase. Salary slip drafts, recorded slip months, PDF originals and print edits stay in memory. Save slips separately before locking. Back up before clearing browser storage. Lost passphrases cannot be recovered.':'अपना पासफ़्रेज़ बनाकर वेतन और दोनों वर्षों की जानकारी इसी ब्राउज़र में सहेजें। मूल PDF और प्रिंट में किए बदलाव सहेजे नहीं जाते। ब्राउज़र का डेटा मिटाने से पहले बैकअप लें। पासफ़्रेज़ खोने पर डेटा वापस नहीं मिलेगा।',
 'I matched TDS and other credits to official statements and payment receipts, including any differences.':'मैंने टीडीएस और अन्य क्रेडिट का मिलान सरकारी विवरण और रसीदों से किया है और सारे अंतर जाँच लिए हैं।',
 'Choose one or more documents. Your worksheet stays intact until you approve individual amounts.':'एक या अधिक दस्तावेज़ चुनें। आपके चुने बिना कोई राशि फ़ॉर्म में नहीं बदलेगी।','I understand partial-year totals are actuals, not full-year projections.':'मैं समझता हूँ कि आंशिक अवधि का योग पूरे साल का अनुमान नहीं है।',
 'Matched identity, year and income sources':'पहचान, वर्ष और आय के स्रोतों का मिलान किया','Verified AIS / TIS and bank interest':'AIS / TIS और बैंक ब्याज जाँचा','Checked claim limits and retained receipts':'दावे की सीमा जाँची और रसीदें रखीं','Confirmed applicable return and regime':'लागू फ़ॉर्म और कर व्यवस्था की पुष्टि की','Validated refund bank account':'रिफ़ंड के लिए बैंक खाता सत्यापित किया','Checked portal tax, interest and payments':'पोर्टल पर कर, ब्याज और भुगतान जाँचे','Submitted return and saved acknowledgement':'रिटर्न जमा किया और पावती सहेजी','Completed e-verification':'ई-सत्यापन पूरा किया'

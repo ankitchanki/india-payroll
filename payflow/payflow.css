@@ -747,3 +747,109 @@ body{background:var(--bg);background-attachment:scroll}
   #pay.slipMode .sRight .sPreviewActions button.sPreviewIcon{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px}
  }
 }
+
+/* Shared sidebar preferences and a logo-based collapse/expand control. */
+@media screen{
+ #pay .tail label:has(#theme){display:none}
+ :is(#pay,#personal) aside .brand>.pfBrandToggle{
+  display:inline-grid;place-items:center;position:relative;flex:0 0 auto;
+  width:36px;height:36px;min-width:36px;min-height:36px;padding:0;
+  border:0;border-radius:var(--pf-rect-radius);background:transparent;box-shadow:none;
+ }
+ :is(#pay,#personal) aside .pfBrandToggle>.mark{display:block;width:32px;height:32px;flex:none}
+ :is(#pay,#personal) aside .pfBrandToggle>.pfPanelGlyph{display:none;width:20px;height:20px}
+ :is(#pay,#personal) aside .pfBrandToggle:is(:hover,:focus-visible)>.mark{display:none}
+ :is(#pay,#personal) aside .pfBrandToggle:is(:hover,:focus-visible)>.pfPanelGlyph{display:block}
+ :is(#pay,#personal) aside>.pfPreferences{
+  display:flex;align-items:center;gap:6px;min-width:0;width:100%;padding:5px 0 0;
+  margin-top:auto;border-top:1px solid var(--line);flex:none;
+ }
+ :is(#pay,#personal) aside>.pfPreferences .pfThemeToggle,
+ :is(#pay,#personal) aside>.pfPreferences .pfLanguageToggle{
+  display:inline-grid;place-items:center;flex:0 0 auto;
+  width:40px;height:40px;min-width:40px;min-height:40px;padding:0;
+  border-radius:var(--pf-rect-radius);font-weight:650;line-height:1;
+ }
+ :is(#pay,#personal) aside>.pfPreferences .pfLanguageToggle{display:none}
+ :is(#pay,#personal) aside>.pfPreferences .pfSun{display:none}
+ html[data-theme=dark] :is(#pay,#personal) aside>.pfPreferences .pfSun{display:block}
+ html[data-theme=dark] :is(#pay,#personal) aside>.pfPreferences .pfMoon{display:none}
+ :is(#pay,#personal) aside>.pfPreferences .langPair{
+  position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;max-width:none;min-width:0;width:auto;
+ }
+ :is(#pay,#personal) aside>.pfPreferences .langPair button{
+  min-width:0;min-height:32px;padding:3px 2px;font-size:11px;white-space:nowrap;line-height:1.2;
+ }
+ @media(min-width:1121px){
+  :is(#pay,#personal):has(aside .pfBrandToggle) .pfSidebarLaunch{display:none}
+  :is(#pay,#personal).shell.pfRailCollapsed{
+   --pf-rail-cols:1;--pf-rail-width:58px;--pf-rail-icon-box:40px;--pf-rail-gap:2px;
+  }
+  :is(#pay,#personal).shell.pfRailCollapsed>aside .brand{
+   display:flex;justify-content:center;flex:none;gap:0;margin:0;padding:0 0 2px;
+   min-height:0;width:100%;border:0;
+  }
+  :is(#pay,#personal).shell.pfRailCollapsed>aside .pfBrandToggle{
+   width:var(--pf-rail-icon-box);height:var(--pf-rail-icon-box);
+   min-width:var(--pf-rail-icon-box);min-height:var(--pf-rail-icon-box);padding:0;
+  }
+  :is(#pay,#personal).shell.pfRailCollapsed>aside .pfBrandToggle>.mark{width:26px;height:26px}
+  :is(#pay,#personal).shell.pfRailCollapsed>aside>.pfPreferences{
+   display:grid;grid-template-columns:repeat(var(--pf-rail-cols),minmax(0,1fr));
+   grid-auto-rows:var(--pf-rail-icon-box);justify-items:center;align-content:start;
+   margin:0;padding:2px 0 0;gap:var(--pf-rail-gap);border:0;
+  }
+  :is(#pay,#personal).shell.pfRailCollapsed>aside>.pfPreferences .langPair{display:none}
+  :is(#pay,#personal).shell.pfRailCollapsed>aside>.pfPreferences :is(.pfThemeToggle,.pfLanguageToggle){
+   display:inline-grid;width:var(--pf-rail-icon-box);height:var(--pf-rail-icon-box);min-width:var(--pf-rail-icon-box);min-height:var(--pf-rail-icon-box);padding:0;font-size:12px;
+  }
+  @media(max-height:700px){
+   :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-icon-box:32px}
+  }
+  @media(max-height:560px){
+   :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-cols:2;--pf-rail-width:90px;--pf-rail-icon-box:32px;--pf-rail-gap:3px}
+  }
+  @media(max-height:360px){
+   :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-cols:3;--pf-rail-width:124px;--pf-rail-icon-box:30px}
+  }
+  @media(max-height:260px){
+   :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-cols:4;--pf-rail-width:144px;--pf-rail-icon-box:28px}
+  }
+ }
+ @media(max-width:1120px){
+  :is(#pay,#personal) aside .brand>.pfBrandToggle{width:44px;height:44px;min-width:44px;min-height:44px}
+  :is(#pay,#personal) aside>.pfPreferences .pfThemeToggle{width:44px;height:44px;min-width:44px;min-height:44px}
+  :is(#pay,#personal) aside>.pfPreferences .langPair button{min-height:40px}
+ }
+}
+
+@media screen{
+ #pay.slipMode #slipDrop .sImportHeading{display:flex;align-items:baseline;gap:3px 8px;flex-wrap:wrap;font-size:clamp(12px,1vw,15px);line-height:1.35}
+ #pay.slipMode #slipDrop .sImportHeading>span+span{font-weight:500;color:var(--soft)}
+ #pay.slipMode #slipDrop .sImportHeading>span+span::before{content:"·";padding-inline-end:7px}
+ #pay.slipMode #slipDrop .sReady{display:inline-block;margin-block:2px 5px}
+ #pay.slipMode #slipDrop .sUpload p{margin:0}
+}
+
+/* Desktop salary workspace: independent form and preview scrolling. */
+@media screen and (min-width:1121px) and (min-height:480px){
+ #pay.shell.slipMode{
+  box-sizing:border-box;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;align-items:stretch;
+ }
+ #pay.shell.slipMode>aside{position:relative;top:0;height:100%;min-height:0;max-height:100%}
+ #pay.shell.slipMode>main{
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
+  align-content:stretch;align-items:stretch;min-height:0;height:100%;overflow:hidden;gap:10px;
+ }
+ #pay.shell.slipMode>main>#content{display:block;min-height:0;height:100%;overflow:hidden}
+ #pay.shell.slipMode #content>.slipGrid{height:100%;min-height:0;align-items:start;overflow:hidden}
+ #pay.shell.slipMode .slipGrid>.sLeft{
+  height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;
+  overscroll-behavior-y:contain;scrollbar-gutter:stable;padding-inline-end:4px;padding-bottom:6px;
+ }
+ #pay.shell.slipMode .slipGrid>.sRight.glass{
+  position:relative;top:0;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;
+  align-self:start;overscroll-behavior-y:contain;
+ }
+ #pay.shell.slipMode>main>small{margin:0;line-height:1.25}
+}
