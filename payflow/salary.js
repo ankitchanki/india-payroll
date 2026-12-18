@@ -13,10 +13,76 @@ function classicPreviewActions(){
 }
 
 
+
+const classicRequiredMoney=['basic','da','hra','pf','pt','tds','nps','er'];
+const classicRequiredFields=['org','name','month',...classicRequiredMoney];
+const classicNAKeys=classicRequiredMoney.filter(k=>k!=='basic');
+const classicAutoKeys=['da','hra','nps','er'];
+function classicRateDefaults(){return{auto:true,nps:false,overrides:{},managed:new Set(),manual:new Set(),imported:false}}
+let classicRateState=classicRateDefaults();
+function classicResetRates(){classicRateState=classicRateDefaults()}
+function classicRateValues(){return {...payRates(),...classicRateState.overrides}}
+function classicRateAmount(basePaise,rate){return Math.round(basePaise*Math.round(rate*100)/1000000)}
+function classicSetAutoValue(k,value){
+ if(classicRateState.manual.has(k)||(!classicRateState.managed.has(k)&&classicHas(classic,k)))return;
+ classicRateState.managed.add(k);classic[k]=String(value);
+ const el=document.querySelector?.('#pay [data-slip-field="'+k+'"]');if(el&&el.value!==classic[k])el.value=classic[k];
+}
+function classicApplyAutoRates(){
+ if(!classicRateState.auto)return;
+ let basic=0;try{basic=amountClassic(classic.basic)}catch{return}
+ if(!classicHas(classic,'basic')||basic<=0){
+  for(const k of classicRateState.managed){delete classic[k];const el=document.querySelector?.('#pay [data-slip-field="'+k+'"]');if(el)el.value=''}
+  classicRateState.managed.clear();return;
+ }
+ const r=classicRateValues();
+ for(const k of ['da','hra'])classicSetAutoValue(k,classicRateAmount(basic,r[k]));
+ if(classicRateState.nps){let da;try{if(!classicHas(classic,'da'))return;da=amountClassic(classic.da)}catch{return}
+  for(const k of ['nps','er'])classicSetAutoValue(k,classicRateAmount(basic+da,r[k]));
+ }
+}
+function classicSetRate(k,el){guard(()=>{ok(classicAutoKeys.includes(k),'Choose a valid rate field');classicRateState.overrides[k]=payRate(el.value);classicRefresh()})}
+function classicAutoToggle(value){classicRateState.auto=Boolean(value);classicRefresh()}
+function classicNpsToggle(value){
+ classicRateState.nps=Boolean(value);
+ if(!value)for(const k of ['nps','er'])if(classicRateState.managed.has(k)){classicRateState.managed.delete(k);delete classic[k];const el=document.querySelector('#pay [data-slip-field="'+k+'"]');if(el)el.value=''}
+ classicRefresh();
+}
+function classicRateDefaultsReset(){classicRateState.overrides={};classicRefresh()}
+function classicUseRates(){
+ const keys=classicRateState.nps?classicAutoKeys:['da','hra'];
+ const manualExisting=keys.some(k=>classicHas(classic,k)&&!classicRateState.managed.has(k));
+ if(manualExisting&&!confirm(classicLabel('Replace the selected allowance/contribution amounts with calculated estimates? Imported or manual amounts will change.','चुनी गई भत्ता/NPS राशि को गणना से बदलें? आयातित या मैन्युअल राशि बदल जाएगी।')))return;
+ for(const k of keys){classicRateState.manual.delete(k);classicRateState.managed.add(k)}
+ classicRateState.auto=true;classicRefresh();
+}
+function classicSetZero(k){
+ if(!classicNAKeys.includes(k))return;
+ if(classicHas(classic,k)&&amountClassic(classic[k])!==0&&!confirm(classicLabel('Set this amount to zero?','इस राशि को शून्य करें?')))return;
+ classicRateState.manual.add(k);classicRateState.managed.delete(k);classic[k]='0';const input=document.querySelector('#pay [data-slip-field="'+k+'"]');if(input)input.value='0';classicRefresh();input?.focus({preventScroll:true});
+}
+function classicNoNps(){
+ if(['nps','er'].some(k=>{try{return classicHas(classic,k)&&amountClassic(classic[k])!==0}catch{return true}})&&!confirm(classicLabel('Set both employee and employer NPS to zero?','Employee और Employer NPS दोनों शून्य करें?')))return;
+ classicRateState.nps=false;for(const k of ['nps','er']){classicRateState.manual.add(k);classicRateState.managed.delete(k);classic[k]='0';const e=document.querySelector('#pay [data-slip-field="'+k+'"]');if(e)e.value='0'}classicRefresh();
+}
+function classicSyncRates(){
+ const r=classicRateValues(),tag=$('classic-rate-summary');if(tag)tag.textContent='DA '+r.da+'% · HRA '+r.hra+'%'+(classicRateState.auto?' · Auto':' · Manual');
+ for(const el of document.querySelectorAll('#pay [data-srate]')){const k=el.dataset.srate;if(document.activeElement!==el&&el.value!==String(r[k]))el.value=String(r[k]);if(el.value===String(r[k]))el.removeAttribute('aria-invalid')}
+ for(const el of document.querySelectorAll('#pay [data-srate-toggle]'))el.checked=classicRateState[el.dataset.srateToggle];
+ for(const el of document.querySelectorAll('#pay [data-slip-field]')){const auto=classicRateState.managed.has(el.dataset.slipField)&&classicHas(classic,el.dataset.slipField);el.classList.toggle('sRateManaged',auto);if(auto)el.title=classicLabel('Auto-calculated from payroll rates; editable','Payroll rates से गणना; बदल सकते हैं');else if(el.classList.contains('sRateManaged')===false&&el.title===classicLabel('Auto-calculated from payroll rates; editable','Payroll rates से गणना; बदल सकते हैं'))el.removeAttribute('title')}
+}
+function classicRatesPanel(){
+ const r=classicRateValues(),labels={da:'DA (%)',hra:'HRA (%)',nps:'Employee NPS (%)',er:'Employer NPS (%)'};
+ return '<details class="glass sSection sRatePanel" '+classicFoldAttr('rates',false)+'><summary><span>'+classicLabel('Payroll rate defaults','Payroll की निर्धारित दरें')+'</span><small id="classic-rate-summary"></small></summary><div class="sRateHelp">'+
+ '<label><input type="checkbox" data-srate-toggle="auto" '+(classicRateState.auto?'checked':'')+' onchange="classicAutoToggle(this.checked)"> '+classicLabel('Auto-fill DA and HRA from Basic Pay','Basic Pay से DA और HRA अपने आप भरें')+'</label>'+
+ '<label><input type="checkbox" data-srate-toggle="nps" '+(classicRateState.nps?'checked':'')+' onchange="classicNpsToggle(this.checked)"> '+classicLabel('NPS applies (calculate both contributions)','NPS लागू है (दोनों योगदान की गणना)')+'</label>'+
+ '<div class="sReviewOptions">'+classicAutoKeys.map(k=>'<label>'+labels[k]+'<input type="number" min="0" max="100" step=".01" data-srate="'+k+'" value="'+esc(r[k])+'" onchange="classicSetRate(\''+k+'\',this)"></label>').join('')+'</div><div class="row">'+btn(classicLabel('Apply selected rates','चुनी गई दरें लागू करें'),'classicUseRates()','flat')+btn(classicLabel('Reset to payroll defaults','Payroll की दरें वापस लें'),'classicRateDefaultsReset()','flat')+btn(classicLabel('NPS not applicable','NPS लागू नहीं'),'classicNoNps()','flat')+'</div><small>'+classicLabel('Defaults are editable estimates for this slip only. For older months verify the effective rates. Imported and manual amounts are not overwritten unless you explicitly apply rates.','यह इस पर्ची के लिए बदलने योग्य अनुमानित दरें हैं। पुराने माह की प्रभावी दर जाँचें। आयातित व मैन्युअल रकम बिना अनुमति नहीं बदलेगी।')+'</small></div></details>';
+}
+
 const classicFoldState=Object.create(null);
 let classicZoomMode='fit',classicEvidence=null,classicReviewContext={level:'',dni:''};
 const classicFoldAttr=(name,defaultOpen=true)=>' data-slip-section="'+name+'" '+((classicFoldState[name]??defaultOpen)?'open ':'')+'ontoggle="classicFoldState[this.dataset.slipSection]=this.open"';
-const classicResetReview=()=>{classicEvidence=null;classicReviewContext={level:'',dni:''}};
+const classicResetReview=()=>{classicEvidence=null;classicReviewContext={level:'',dni:''};classicResetRates()};
 const classicNormalize=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 const classicHas=(o,k)=>String(o?.[k]??'').trim()!=='';
 function classicIssueList(s,rows=classicRows,evidence=classicEvidence,context=classicReviewContext){
@@ -26,6 +92,7 @@ function classicIssueList(s,rows=classicRows,evidence=classicEvidence,context=cl
  missing('name','Employee name required','कर्मचारी का नाम आवश्यक');
  missing('month','Salary month required','वेतन माह आवश्यक');
  missing('basic','Basic Salary required','Basic Salary आवश्यक');
+ for(const k of classicNAKeys)if(!classicHas(s,k))msg('missing',classicKeys[k]+' required – enter 0 if not applicable',classicKeys[k]+' आवश्यक – लागू न हो तो 0 दर्ज करें',k);
  const m=classicMonth(s);if(classicHas(s,'month')&&!m)msg('error','Invalid salary month','वेतन माह अमान्य','month');
  const moneyKeys=[...Object.keys(classicEarn),...Object.keys(classicCut),...Object.keys(classicPrinted)];
  for(const k of moneyKeys){
@@ -40,7 +107,6 @@ function classicIssueList(s,rows=classicRows,evidence=classicEvidence,context=cl
   if(totals.net<0)msg('error','Deductions exceed gross salary','कुल कटौती Gross Salary से अधिक है');
  }
  const started=classicHas(s,'basic')||classicHas(s,'month')||classicHas(s,'org')||classicHas(s,'name');
- if(started&&classicHas(s,'basic')&&!classicHas(s,'tds'))msg('review','TDS not provided; enter 0 if no tax was deducted','TDS दर्ज नहीं है; कटौती न होने पर 0 दर्ज करें','tds');
  if(started&&classicPending)msg('review','Imported values are awaiting review; use Fill empty fields first','आयातित राशियों की समीक्षा बाकी है');
  if(evidence&&totals){
   const source=evidence.source||{};
@@ -94,8 +160,13 @@ function classicShowReview(){
   const issue=issues.find(x=>x.field===input.dataset.slipField&&x.level==='error');
   input.setAttribute('aria-invalid',String(Boolean(issue)));
   input.classList.toggle('sInputError',Boolean(issue));
-  input.setAttribute('aria-required',String(['org','name','month','basic'].includes(input.dataset.slipField)));
+  const k=input.dataset.slipField,required=classicRequiredFields.includes(k),absent=required&&!classicHas(classic,k);
+  input.setAttribute('aria-required',String(required));const mark=input.closest('label')?.querySelector('.sQuestion');if(mark)mark.hidden=!absent;
+  const na=input.closest('.sRequiredRow')?.querySelector('.sNA');if(na)na.hidden=!absent;
+  input.classList.toggle('sInputMissing',absent);
  }
+ const ready=!missing&&!errors;const draft=$('classic-draft-state');if(draft){draft.hidden=ready;draft.textContent=classicLabel('Draft only – complete all required fields before generating a slip.','केवल ड्राफ्ट – पर्ची जनरेट करने से पहले सभी आवश्यक फ़ील्ड भरें।')}
+ for(const b of document.querySelectorAll('#pay .sPreviewActions button')){b.disabled=!ready;if(!b.dataset.originalTitle)b.dataset.originalTitle=b.title;const label=b.dataset.originalTitle;b.title=ready?label:classicLabel('Complete required fields first','पहले आवश्यक फ़ील्ड भरें')}
 }
 function classicGoField(k){
  const e=document.querySelector('#pay [data-slip-field="'+k+'"]');if(!e)return;
@@ -153,39 +224,41 @@ function classicWorkspace(){
  ${btn('Clear slip','resetClassic()','flat')+btn(classicMasked?'Show details':'Mask details','toggleClassicMask()','flat')+btn('Load sample','slipSample()','flat')}</div></div></div>
  <div id="classic-status" role="status"></div><div id="classic-import">${classicImportPanel()}</div></section>
  <details class="glass sSection sValidation" ${classicFoldAttr('validation',false)}><summary><span>${classicLabel('Smart validation','स्मार्ट जाँच')}</span><small id="classic-review-summary" aria-live="polite"></small></summary><div id="classic-review-items"></div>${classicReviewOptions()}<small>${classicLabel('Review notices never change the salary; verify the applicable pay level and increment date.','समीक्षा से वेतन नहीं बदलता; लागू Pay Level और वृद्धि तिथि जाँचें।')}</small></details>
+ ${classicRatesPanel()}
  <details class="glass sSection" ${classicFoldAttr('identity')}><summary>Employee & Month Details</summary><div class="classic-form">${details({org:'Employer Name',name:'Employee Name',code:'Employee Code',role:'Designation',scale:'Grade',gp:'PB',month:'Salary Month',days:'Working Days',pan:'PAN',bank:'Bank Name',account:'A/c No.'})}</div></details>
  <section class="glass"><div class="sMoney">${money('Earnings & Allowances',earn,'earnings','sGross')}${money('Deductions',cut,'deductions','sCut','<details '+classicFoldAttr('other',Object.keys(more).some(k=>classic[k]))+'><summary>Other deductions</summary><div class="classic-form">'+details(more)+'</div></details>')}</div></section>
  <details class="glass sSection" ${classicFoldAttr('additional')}><summary>Additional Figures as Printed</summary><div class="classic-form">${details(classicPrinted)}</div><small>For reference only. These do not change net salary.</small></details></div>
  
- <div class="sRight glass"><div class="row between sBar sPreviewHead"><h3>Live Pay Slip Preview</h3><small class="sSessionBadge">${vault?classicLabel('Saved on device','डिवाइस पर सहेजा गया'):classicLabel('Session only','केवल इस सत्र में')}</small>${classicPreviewActions()}</div><div class="sZoomBar">${classicZoomTools()}</div>
+ <div class="sRight glass"><div class="row between sBar sPreviewHead"><h3>Live Pay Slip Preview</h3><small class="sSessionBadge">${vault?classicLabel('Saved on device','डिवाइस पर सहेजा गया'):classicLabel('Session only','केवल इस सत्र में')}</small>${classicPreviewActions()}</div><div class="sZoomBar">${classicZoomTools()}</div><div id="classic-draft-state" class="sDraftState" role="status"></div>
  <div class="classic-preview ${classicZoomMode==='actual'?'sActual':''}" id="classic-preview"></div><p id="classic-math" aria-live="polite"></p>
  <details class="sBar"><summary>Monthly TDS & recorded slips</summary><div id="classic-tracker"></div>${btn('Save slip backup','backupClassic()')}</details></div></div>`
 }
 
-function classicPaper(s){
+function classicPaper(s,draft=false){
  const m=classicMonth(s),t=classicTotals(s);
  const left=Object.entries(classicEarn),right=Object.entries(classicCut),printed=Object.entries(classicPrinted);
- const field=k=>esc(s[k]??'');
- const row=pair=>'<div class="cl-line"><span>'+esc(pair[1])+'</span><b>'+classicNum(amountClassic(s[pair[0]]))+'</b></div>';
- const recorded=pair=>'<div class="cl-line"><span>'+esc(pair[1])+'</span><b>'+(String(s[pair[0]]??'').trim()!==''?classicNum(amountClassic(s[pair[0]])):'—')+'</b></div>';
- const total=(label,amount)=>'<div class="cl-line"><span>'+label+'</span><b>'+classicNum(amount)+'</b></div>';
- const headerMonth=m?m.caption.split(' ')[0].toUpperCase()+' - '+m.year:'';
- return '<article class="paper classic-paper"><header><strong>'+(s.org?'['+field('org')+']':'')+'</strong><b>PAY-SLIP</b><strong>'+esc(headerMonth)+'</strong></header><div class="cl-id"><div>'+field('bank')+' A/c No.: '+esc(classicPersonal('account',s))+'<br>PAN NO: '+esc(classicPersonal('pan',s))+'</div><div>Employee Code: '+field('code')+'</div></div><div class="cl-id cl-rule"><div>Name of Employee: '+field('name')+'<br>Designation: '+field('role')+'</div><div>BASIC: '+(String(s.basic??'').trim()?classicNum(amountClassic(s.basic)):'')+'<br>Grade: '+field('scale')+' &nbsp; PB: '+field('gp')+'</div></div><div class="cl-table"><div><h3>Allowances'+(s.days?' : '+field('days')+' Days':'')+'</h3>'+left.map(row).join('')+'</div><div><h3>Deductions</h3><div class="cl-ded"><div>'+right.slice(0,8).map(row).join('')+'</div><div>'+right.slice(8).filter(([k])=>k!=='nps'||s.nps).map(row).join('')+total('Total',t.cut)+'</div></div></div></div><div class="cl-id cl-rule cl-totals"><div>'+total('Gross',t.gross)+'</div><div>'+printed.slice(0,2).map(recorded).join('')+'</div><div>'+total('Net salary',t.net)+recorded(printed[2])+(String(s.er??'').trim()?recorded(printed[3]):'')+'</div></div><footer>Generated from entered figures · Not a payment receipt or employer certification</footer></article>';
+ const field=k=>esc(draft&&classicRequiredFields.includes(k)&&!classicHas(s,k)?'?':s[k]??'');
+ const row=pair=>'<div class="cl-line"><span>'+esc(pair[1])+'</span><b>'+(draft&&classicRequiredMoney.includes(pair[0])&&!classicHas(s,pair[0])?'?':classicNum(amountClassic(s[pair[0]])))+'</b></div>';
+ const recorded=pair=>'<div class="cl-line"><span>'+esc(pair[1])+'</span><b>'+(String(s[pair[0]]??'').trim()!==''?classicNum(amountClassic(s[pair[0]])):draft&&classicRequiredMoney.includes(pair[0])?'?':'—')+'</b></div>';
+ const total=(label,amount,ready=true)=>'<div class="cl-line"><span>'+label+'</span><b>'+(draft&&!ready?'?':classicNum(amount))+'</b></div>';
+ const grossReady=['basic','da','hra'].every(k=>classicHas(s,k)),cutReady=['pf','pt','tds','nps'].every(k=>classicHas(s,k));
+ const headerMonth=m?m.caption.split(' ')[0].toUpperCase()+' - '+m.year:draft?'?':'';
+ return '<article class="paper classic-paper"><header><strong>'+(s.org?'['+field('org')+']':draft?'[?]':'')+'</strong><b>PAY-SLIP</b><strong>'+esc(headerMonth)+'</strong></header><div class="cl-id"><div>'+field('bank')+' A/c No.: '+esc(classicPersonal('account',s))+'<br>PAN NO: '+esc(classicPersonal('pan',s))+'</div><div>Employee Code: '+field('code')+'</div></div><div class="cl-id cl-rule"><div>Name of Employee: '+field('name')+'<br>Designation: '+field('role')+'</div><div>BASIC: '+(String(s.basic??'').trim()?classicNum(amountClassic(s.basic)):draft?'?':'')+'<br>Grade: '+field('scale')+' &nbsp; PB: '+field('gp')+'</div></div><div class="cl-table"><div><h3>Allowances'+(s.days?' : '+field('days')+' Days':'')+'</h3>'+left.map(row).join('')+'</div><div><h3>Deductions</h3><div class="cl-ded"><div>'+right.slice(0,8).map(row).join('')+'</div><div>'+right.slice(8).filter(([k])=>k!=='nps'||s.nps||draft).map(row).join('')+total('Total',t.cut,cutReady)+'</div></div></div></div><div class="cl-id cl-rule cl-totals"><div>'+total('Gross',t.gross,grossReady)+'</div><div>'+printed.slice(0,2).map(recorded).join('')+'</div><div>'+total('Net salary',t.net,grossReady&&cutReady)+recorded(printed[2])+(String(s.er??'').trim()||draft?recorded(printed[3]):'')+'</div></div><footer>Generated from entered figures · Not a payment receipt or employer certification</footer></article>';
 }
 
 function classicRefresh(){
  const view=$('classic-preview'),slot=$('classic-tracker'),summary=$('classic-math');if(!view||!summary||!slot)return;
- const m=classicMonth(classic);
+ classicApplyAutoRates();const m=classicMonth(classic);
  try{
   $('slipDate').textContent=m?m.caption+' · FY '+m.fy+'–'+String(m.fy+1).slice(-2):'Select month';
   $('sGross').textContent=$('sCut').textContent='—';
-  const t=classicTotals(classic);$('sGross').textContent=classicFormat(t.gross);$('sCut').textContent=classicFormat(t.cut);view.innerHTML='<div class="sPaperFrame">'+classicPaper(classic)+'</div>';
+  const t=classicTotals(classic),grossKnown=['basic','da','hra'].every(k=>classicHas(classic,k)),cutKnown=['pf','pt','tds','nps'].every(k=>classicHas(classic,k));$('sGross').textContent=grossKnown?classicFormat(t.gross):'?';$('sCut').textContent=cutKnown?classicFormat(t.cut):'?';const incomplete=classicIssueList(classic).some(i=>i.level==='missing'||i.level==='error');view.innerHTML='<div class="sPaperFrame">'+classicPaper(classic,incomplete)+'</div>';
   const monthTds=classic.tds?.trim()?classicFormat(t.tds):'—';
-  const shown=(k,p)=>classicLabel(k[0],k[1])+' '+classicFormat(p);
-  summary.textContent=shown(['Gross','Gross Pay'],t.gross)+' · '+shown(['Deductions','कुल कटौती'],t.cut)+' · '+shown(['Net pay','Net Pay'],t.net)+' · '+classicLabel('This slip TDS','इस पर्ची का TDS')+' '+monthTds;
+  const shown=(k,p,known)=>classicLabel(k[0],k[1])+' '+(known?classicFormat(p):'?');
+  summary.textContent=(incomplete?classicLabel('Provisional: ','अस्थायी: '):'')+shown(['Gross','Gross Pay'],t.gross,grossKnown)+' · '+shown(['Deductions','कुल कटौती'],t.cut,cutKnown)+' · '+shown(['Net pay','Net Pay'],t.net,grossKnown&&cutKnown)+' · '+classicLabel('This slip TDS','इस पर्ची का TDS')+' '+monthTds;
   slot.innerHTML=classicTracker();preparePrint();
  }catch(e){$('print').replaceChildren();view.textContent='';summary.textContent=classicLabel('Check amounts. Use only valid non-negative rupee values.','राशियाँ जाँचें। रुपये की वैध, गैर-ऋणात्मक राशि भरें।');slot.innerHTML=''}
- classicShowReview();classicSetZoom(classicZoomMode);classicFullLabel();
+ classicShowReview();classicSyncRates();classicSetZoom(classicZoomMode);classicFullLabel();
 }
 
 function slipHeader(){

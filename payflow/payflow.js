@@ -1108,10 +1108,12 @@ const classicPersonal=(k,s)=>{const v=String(s[k]??'');return !classicMasked?v:k
 function classicField(k,label){
  const literal=['name','code','days','scale','gp','account','pan'].includes(k)||Object.hasOwn(classicEarn,k)||Object.hasOwn(classicCut,k)||Object.hasOwn(classicPrinted,k);
  const stringField=Object.hasOwn(classicHeaders,k),isMonth=k==='month';
- return '<label><span'+(literal?' translate="no"':'')+'>'+esc(label)+'</span><input '+(literal?'translate="no" ':'')+(['account','pan'].includes(k)&&classicMasked?'type="password" autocomplete="off" ':stringField?'':'placeholder="₹ 0" ')+(isMonth?'type="month"':!stringField||k==='days'?'inputmode="decimal"':'')+' aria-label="'+esc(label)+'" maxlength="'+(stringField?75:16)+'" data-slip-field="'+k+'" value="'+esc(classic[k]??'')+'" oninput="setClassic(this)"></label>';
+ const required=classicRequiredFields.includes(k),na=classicNAKeys.includes(k),absent=required&&!classicHas(classic,k);
+ const labelMarkup='<label><span'+(literal?' translate="no"':'')+'>'+esc(label)+(required?'<span class="sQuestion" '+(absent?'':'hidden')+' title="'+esc(classicLabel('Required field','आवश्यक फ़ील्ड'))+'">?</span>':'')+'</span><input '+(literal?'translate="no" ':'')+(['account','pan'].includes(k)&&classicMasked?'type="password" autocomplete="off" ':stringField?'':'placeholder="₹ 0" ')+(isMonth?'type="month"':!stringField||k==='days'?'inputmode="decimal"':'')+' aria-label="'+esc(label)+'" maxlength="'+(stringField?75:16)+'" data-slip-field="'+k+'" value="'+esc(classic[k]??'')+'" oninput="setClassic(this)"></label>';
+ return na?'<div class="sRequiredRow">'+labelMarkup+'<button type="button" class="sNA" '+(absent?'':'hidden')+' title="'+esc(classicLabel('Not applicable / zero','लागू नहीं / शून्य'))+'" aria-label="'+esc(classicLabel('Not applicable / zero: ','लागू नहीं / शून्य: ')+label)+'" onclick="classicSetZero(\''+k+'\')">N/A</button></div>':labelMarkup;
 }
 function classicDraftHasData(){return Object.entries(classic).some(([k,v])=>!(k==='month'&&classicMonthAuto)&&String(v??'').trim()!=='')}
-function setClassic(el){const k=el.dataset.slipField;if(k==='month')classicMonthAuto=false;if(['org','name','code'].includes(k)&&classicNormalize(classic[k])!==classicNormalize(el.value))classicReviewContext={level:'',dni:''};classic[k]=el.value;classicRefresh()}
+function setClassic(el){const k=el.dataset.slipField;if(k==='month')classicMonthAuto=false;if(['org','name','code'].includes(k)&&classicNormalize(classic[k])!==classicNormalize(el.value))classicReviewContext={level:'',dni:''};if(classicAutoKeys.includes(k)){classicRateState.manual.add(k);classicRateState.managed.delete(k)}classic[k]=el.value;classicRefresh()}
 function classicCoverage(s,m){
  const identity=classicIdentity(s);
  const found=Object.values(classicRows).filter(r=>r.who===identity&&r.fy===m.fy).sort((a,b)=>a.index-b.index);
@@ -1151,7 +1153,7 @@ function classicTracker(){
 
 function slipSample(){
  if(classicDraftHasData()&&!confirm('Replace this draft with fictional figures?'))return;
- classicResetReview();classicMonthAuto=false;classic={org:'Demo Employer',name:'Sample Employee',code:'DEMO-01',role:'Designer',month:'2026-04',days:'30',basic:'40000',da:'5000',hra:'10000',pf:'1800',pt:'208',tds:'0'};
+ classicResetReview();classicRateState.auto=false;classicMonthAuto=false;classic={org:'Demo Employer',name:'Sample Employee',code:'DEMO-01',role:'Designer',month:'2026-04',days:'30',basic:'40000',da:'5000',hra:'10000',pf:'1800',pt:'208',tds:'0',nps:'0',er:'0'};
  classicPending=null;classicNotes=[];classicSheetRows=[];classicMasked=true;render()
 }
 
@@ -1162,6 +1164,8 @@ function resetClassic(){if(classicDraftHasData()&&!confirm(classicLabel('Clear t
 function validateClassic(s){
  const m=classicMonth(s);ok(m,'Choose the salary month.');ok(s.org?.trim()&&s.name?.trim(),'Enter employer and employee name.');
  ok(String(s.basic??'').trim()!==''&&amountClassic(s.basic)>0,'Enter a positive Basic salary.');if(s.days)ok(/^\d+$/.test(s.days)&&Number(s.days)<=new Date(Date.UTC(m.year,m.m,0)).getUTCDate(),'Paid days must fit the selected month.');
+ for(const k of classicNAKeys)ok(classicHas(s,k),'Enter '+classicKeys[k]+' or choose N/A / zero.');
+ for(const k of Object.keys(classicPrinted))amountClassic(s[k]);
  const t=classicTotals(s);ok(t.net>=0,'Deductions cannot exceed gross pay.');return {m,t};
 }
 
@@ -1276,7 +1280,7 @@ function classicImportPanel(){
  if(!classicPending&&!classicNotes.length&&!classicSheetRows.length)return '';
  const items=classicPending?Object.entries(classicPending).filter(([k])=>Object.hasOwn(classicKeys,k)):[];
  return '<div class="glass pad stack"><h3>Review imported fields</h3>'+(classicSheetRows.length>1?'<label>Select employee and month<select onchange="classicSelectSheetRow(this.value)"><option value="" disabled '+(classicNoteSelected<0?'selected':'')+'>Select one slip</option>'+classicSheetRows.map((x,i)=>'<option value="'+i+'" '+(i===classicNoteSelected?'selected':'')+'>'+esc([i+1,x.values.name||x.values.code,x.values.month].filter(Boolean).join(' · '))+'</option>').join('')+'</select></label>':'')+classicNotes.map(n=>'<p class="note">'+esc(n)+'</p>').join('')+
- (items.length?'<div class="classic-form">'+items.map(([k,v])=>'<div><small>'+esc(classicKeys[k])+'</small><strong>'+esc((k==='pan'||k==='account')&&classicMasked?classicPersonal(k,classicPending):v)+'</strong></div>').join('')+'</div>'+btn('Fill empty fields','applyClassicMatches()','primary'):'')+'</div>';
+ (items.length?'<div class="classic-form">'+items.map(([k,v])=>'<div><small>'+esc(classicKeys[k])+'</small><strong>'+esc((k==='pan'||k==='account')&&classicMasked?classicPersonal(k,classicPending):v)+'</strong></div>').join('')+'</div>'+btn(classicRateState.managed.size?'Fill empty fields / replace auto estimates':'Fill empty fields','applyClassicMatches()','primary'):'')+'</div>';
 }
 function applyClassicMatches(){
  if(!classicPending)return;
@@ -1285,7 +1289,9 @@ function applyClassicMatches(){
  const autoMonthCanChange=classicMonthAuto&&!classicDraftHasData()&&Boolean(classicMonth(source));
  if(['code','name','month'].some(k=>!(k==='month'&&autoMonthCanChange)&&identity(source[k])&&identity(classic[k])&&identity(source[k])!==identity(classic[k]))){toast('This file belongs to a different employee or month. Save your draft, then clear it before importing.');return}
  if(autoMonthCanChange){classic.month=String(source.month);classicMonthAuto=false}
+ for(const k of classicRateState.managed)delete classic[k];classicRateState.managed.clear();classicRateState.auto=false;classicRateState.imported=true;
  for(const [k,v] of Object.entries(source))if(Object.hasOwn(classicKeys,k)&&!String(classic[k]??'').trim()){classic[k]=String(v);if(k==='month')classicMonthAuto=false}
+ for(const k of classicAutoKeys)if(classicHas(classic,k))classicRateState.manual.add(k);
  if(classicMonth(source)&&identity(source.month)===identity(classic.month))classicMonthAuto=false;
  classicEvidence={source:Object.fromEntries(['org','code','name','month','grossExpected','cutExpected','netExpected'].filter(k=>Object.hasOwn(source,k)).map(k=>[k,source[k]]))};
  classicPending=null;classicSheetRows=[];classicNoteSelected=-1;classicNotes=classicMonthAuto&&!classicMonth(source)?[classicLabel('No salary month was detected in the file. The current device month is selected; verify it before recording.','फ़ाइल में वेतन माह नहीं मिला। डिवाइस का वर्तमान माह चुना है; दर्ज करने से पहले जाँचें।')]:[];render();
