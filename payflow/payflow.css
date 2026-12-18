@@ -674,3 +674,55 @@ body{background:var(--bg);background-attachment:scroll}
 }
 
 
+
+/* Viewport-fit icon navigation: only the collapsed desktop rail. */
+@media screen and (min-width:1121px){
+ :is(#pay,#personal).shell.pfRailCollapsed{
+  --pf-rail-cols:1;
+  --pf-rail-width:58px;
+  --pf-rail-icon-box:40px;
+  --pf-rail-gap:2px;
+  grid-template-columns:var(--pf-rail-width) minmax(0,1fr);
+ }
+ #pay.shell.slipMode.pfRailCollapsed{grid-template-columns:var(--pf-rail-width) minmax(0,1fr)}
+ :is(#pay,#personal).shell.pfRailCollapsed>aside{
+  box-sizing:border-box;
+  height:calc(100dvh - 40px);min-height:0;max-height:calc(100dvh - 40px);
+  padding:6px;gap:4px;align-items:center;justify-content:flex-start;
+  overflow:visible;flex-wrap:nowrap;
+ }
+ :is(#pay,#personal).shell.pfRailCollapsed>aside .brand{
+  flex:none;min-height:0;margin:0;padding:2px 0 6px;gap:0;
+  justify-content:center;width:100%;
+ }
+ :is(#pay,#personal).shell.pfRailCollapsed>aside .brand .mark{width:28px;height:28px;flex:none}
+ /* The expanded rail retains all slip settings and language controls. */
+ #pay.shell.pfRailCollapsed>aside #slipTools{display:none}
+ :is(#pay,#personal).shell.pfRailCollapsed>aside>.nav{
+  position:static;display:grid;grid-template-columns:repeat(var(--pf-rail-cols),minmax(0,1fr));
+  grid-auto-rows:var(--pf-rail-icon-box);align-content:start;justify-items:center;
+  width:100%;max-width:100%;min-height:0;margin:0;padding:0;gap:var(--pf-rail-gap);
+  border:0;overflow:visible;flex:none;
+ }
+ :is(#pay,#personal).shell.pfRailCollapsed>aside .nav button{
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  inline-size:var(--pf-rail-icon-box);min-inline-size:var(--pf-rail-icon-box);max-inline-size:var(--pf-rail-icon-box);
+  block-size:var(--pf-rail-icon-box);min-block-size:var(--pf-rail-icon-box);max-block-size:var(--pf-rail-icon-box);
+  flex:none;gap:0;padding:0;margin:0;font-size:0;line-height:0;white-space:nowrap;
+ }
+ :is(#pay,#personal).shell.pfRailCollapsed>aside .nav button svg{width:18px;height:18px;flex:none}
+ :is(#pay,#personal).shell.pfRailCollapsed>aside .nav button:is(:hover,:focus-visible)::after{
+  position:absolute;inset-inline-start:calc(100% + 8px);top:50%;transform:translateY(-50%);
+ }
+ @media(max-height:580px){
+  :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-icon-box:34px}
+  :is(#pay,#personal).shell.pfRailCollapsed>aside .brand{display:none}
+ }
+ @media(max-height:460px){
+  :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-cols:2;--pf-rail-width:90px;--pf-rail-icon-box:34px;--pf-rail-gap:3px}
+ }
+ @media(max-height:280px){
+  :is(#pay,#personal).shell.pfRailCollapsed{--pf-rail-cols:3;--pf-rail-width:124px;--pf-rail-icon-box:30px}
+ }
+}
+/* End viewport-fit icon navigation. */
