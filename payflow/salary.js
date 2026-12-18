@@ -1,5 +1,17 @@
 'use strict';
 
+function classicActionIcon(en,hi,action,svg,primary=false){
+ const label=classicLabel(en,hi);
+ return '<button type="button" class="sPreviewIcon'+(primary?' primary':'')+'" title="'+esc(label)+'" aria-label="'+esc(label)+'" onclick="'+action+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg></button>';
+}
+function classicPreviewActions(){
+ return '<div class="sPreviewActions" role="group" aria-label="'+esc(classicLabel('Salary slip actions','वेतन पर्ची के विकल्प'))+'">'+
+ classicActionIcon('Record verified month','सत्यापित माह दर्ज करें','recordClassic()','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18m-13 6 3 3 5-6"/>',true)+
+ classicActionIcon('Download HTML salary slip','HTML वेतन पर्ची डाउनलोड करें','downloadClassic()','<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>')+
+ classicActionIcon('Print / Save as PDF','प्रिंट / PDF सहेजें','printClassic()','<path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/>')+
+ '</div>';
+}
+
 function classicWorkspace(){
  const details=labels=>Object.entries(labels).map(([k,v])=>classicField(k,v)).join('');
  const money=(title,labels,keys,id)=>`<div><h3>${title}</h3>${details(labels)}<div class="sTotal"><b>Total ${id==='sGross'?'Gross':'Deductions'}</b><b id="${id}"></b></div></div>`;
@@ -15,9 +27,8 @@ function classicWorkspace(){
  <section class="glass"><h3>Employee & Month Details</h3><div class="classic-form">${details({org:'Employer Name',name:'Employee Name',code:'Employee Code',role:'Designation',scale:'Grade',gp:'PB',month:'Salary Month',days:'Working Days',pan:'PAN',bank:'Bank Name',account:'A/c No.'})}</div></section>
  <section class="glass"><div class="sMoney">${money('Earnings & Allowances',earn,null,'sGross')}${money('Deductions',cut,null,'sCut')}</div><details ${Object.keys(more).some(k=>classic[k])?'open':''}><summary>Other deductions</summary><div class="classic-form">${details(more)}</div></details></section>
  <details class="glass" open><summary>Additional Figures as Printed</summary><div class="classic-form">${details(classicPrinted)}</div><small>For reference only. These do not change net salary.</small></details></div>
- <div class="sRight glass"><div class="row between sBar"><h3>Live Pay Slip Preview</h3><div class="row">${btn('Save as PDF','slipPDF()','',5)+btn('Print Slip','printClassic()','',2)}</div></div>
+ <div class="sRight glass"><div class="row between sBar sPreviewHead"><h3>Live Pay Slip Preview</h3>${classicPreviewActions()}</div>
  <div class="classic-preview" id="classic-preview"></div><p id="classic-math" aria-live="polite"></p>
- <div class="row sBar">${btn('Generate & Save Slip →','recordClassic(true)','primary')+btn('Save as PDF','slipPDF()')+btn('Print / Export','printClassic()')}</div>
  <details class="sBar"><summary>Monthly TDS & recorded slips</summary><div id="classic-tracker"></div>${btn('Save slip backup','backupClassic()')}</details></div></div>`
 }
 
@@ -52,7 +63,7 @@ function slipHeader(){
  const options=$('slipTools');
  options.innerHTML='';
  if(!on)return;
- $('actions').innerHTML=btn('Encrypted vault','vaultMenu()', '',6)+'<small>'+(vault?'Vault open':'Session only')+'</small>'+btn('Reset Form','resetClassic()')+btn('Record Verified Month','recordClassic()','primary');
+ $('actions').innerHTML=btn('Encrypted vault','vaultMenu()', '',6)+'<small>'+(vault?'Vault open':'Session only')+'</small>';
  $('title').innerHTML='Salary Slip Generator <span id="slipDate"></span>';
  options.innerHTML='<span class="cap">Payroll workspace</span><select aria-label="Tax studio state" onchange="pref(\'state\',this.value)">'+['Madhya Pradesh','Other state · manual','PT exempt'].map((n,i)=>{const v=['MP','Other','None'][i];return '<option value="'+v+'" '+(book().state===v?'selected':'')+'>'+n+'</option>'}).join('')+'</select><div class="row">'+btn(classicMasked?'PAN masked':'Mask details','toggleClassicMask()')+btn(document.documentElement.dataset.theme==='dark'?'Light mode':'Dark mode','themeNow();render()')+'</div>'+langWidget();
  const drop=$('slipDrop');

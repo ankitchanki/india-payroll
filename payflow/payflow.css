@@ -726,3 +726,24 @@ body{background:var(--bg);background-attachment:scroll}
  }
 }
 /* End viewport-fit icon navigation. */
+
+/* Single, compact salary-preview action bar; print document layout stays intact. */
+@media screen{
+ #pay.slipMode .sRight.glass{padding:0;min-width:0;overflow:visible}
+ #pay.slipMode .sPreviewHead{padding:8px 10px;gap:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ #pay.slipMode .sPreviewHead h3{font-size:clamp(13px,1vw,16px);line-height:1.3;flex:1 1 130px;min-width:0;margin:0}
+ #pay.slipMode .sPreviewActions{display:flex;align-items:center;gap:4px;flex:none;margin-inline-start:auto}
+ #pay.slipMode .sRight .sPreviewActions button.sPreviewIcon{
+  display:inline-grid;place-items:center;flex:none;box-sizing:border-box;
+  width:34px;height:34px;min-width:34px;min-height:34px;max-width:34px;padding:0;
+  border-radius:var(--pf-rect-radius);line-height:1
+ }
+ #pay.slipMode .sPreviewIcon svg{width:18px;height:18px;flex:none}
+ #pay.slipMode #classic-preview{padding:6px;overflow:auto;border:0;border-radius:5px;background:none}
+ #pay.slipMode #classic-preview .classic-paper{border-radius:4px;box-shadow:0 1px 3px #17223712}
+ #pay.slipMode #classic-math{margin:5px 10px 8px;line-height:1.5;font-size:12px;overflow-wrap:anywhere}
+ #pay.slipMode .sRight details.sBar{padding:8px 10px;border-top:1px solid var(--line)}
+ @media(max-width:740px){
+  #pay.slipMode .sRight .sPreviewActions button.sPreviewIcon{width:44px;height:44px;min-width:44px;min-height:44px;max-width:44px}
+ }
+}
