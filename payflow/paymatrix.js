@@ -8,7 +8,7 @@ function matrixWorkspace(){
  const x=mxFindLevel(matrixLevel),sel=x.cells[matrixCell-1],next=x.cells[matrixCell],r=payRates(),old=current()?.pay[month]?.basic??'';
  const levels='<option value="0">All levels</option>'+mxRows().map(row=>'<option value="'+row.level+'">Level '+row.level+' · GP '+rs(row.gp)+'</option>').join('');
  const inputs='<div class="fields">'+input('mxActual','Actual Basic Pay',old)+'<label>Prior period Basic (optional)<input id="mxEarlier" inputmode="numeric"></label><label>Current payroll month for review<input type="month" id="mxPaidMonth"></label><label>Projection starting month<input type="month" id="mxStart"></label></div>';
- return '<section class="glass panel"><div class="row toolbar"><label>Pay level / Grade Pay<select id="mxLevelSelect" aria-label="Pay level and Grade Pay" onchange="mxChange(this.value)">'+mxRows().map(row=>'<option value="'+row.level+'" '+(row.level===matrixLevel?'selected':'')+'>Level '+row.level+' · GP '+rs(row.gp)+'</option>').join('')+'</select></label><label><input type="checkbox" onchange="matrixFull=this.checked;render()" '+(matrixFull?'checked':'')+'> Show full matrix</label><label>Find exact Basic Pay<input id="mxAmount" inputmode="numeric"></label><label>Search level<select id="mxFilter">'+levels+'</select></label>'+btn('Find cells','mxSearch()')+'</div><div class="row toolbar" id="mxMatches" role="status"></div></section>'+
+ return '<section class="glass panel"><div class="row toolbar"><label>Pay level / Grade Pay<select id="mxLevelSelect" aria-label="Pay level and Grade Pay" onchange="mxChange(this.value)">'+mxRows().map(row=>'<option value="'+row.level+'" '+(row.level===matrixLevel?'selected':'')+'>Level '+row.level+' · GP '+rs(row.gp)+'</option>').join('')+'</select></label><label><input type="checkbox" onchange="matrixFull=this.checked;render()" '+(matrixFull?'checked':'')+'> Show full matrix</label><label>Find exact Basic Pay<input id="mxAmount" inputmode="numeric" onkeydown="if(event.key===\'Enter\'){event.preventDefault();mxSearch()}"></label><label>Search level<select id="mxFilter">'+levels+'</select></label>'+btn('Find cells','mxSearch()')+'</div><div class="row toolbar" id="mxMatches" role="status"></div></section>'+
  '<div class="frSplit"><section class="glass panel">'+mxTable()+'</section><section class="frRail"><h2>Selected matrix cell</h2><div id="mxSummary" aria-live="polite">'+mxSummaryText(x,matrixCell)+'</div>'+
  '<label>Payroll employee<select id="mxEmployee" onchange="person=this.value;render()">'+active().map(e=>'<option value="'+esc(e.id)+'" '+(e.id===person?'selected':'')+'>'+esc(e.name+' · '+e.id)+'</option>').join('')+'</select></label><div class="row">'+btn('Apply to Payroll',"mxApply('pay')",'primary')+btn('Apply to Salary Slip',"mxApply('slip')")+'</div><small>'+esc(months[month])+' · '+(month<=db.closed?'Locked figures':'Draft estimates')+'</small></section></div>'+
  '<section class="glass pad stack"><h2>Actual vs approved and next increment</h2><p>Use the selected matrix cell as the approved amount only after checking your order. Select January or July based on your service record. July is the default, not a rule for every employee.</p>'+
@@ -41,10 +41,41 @@ function mxTable(){
 }
 
 function mxSearch(){
- guard(()=>{const v=num($('mxAmount').value.trim()),l=+$('mxFilter').value;
- const matches=[];for(const x of mxRows())if(!l||l===x.level)x.cells.forEach((a,i)=>{if(a===v)matches.push([x.level,i+1])});
- $('mxMatches').innerHTML=matches.length?matches.map(([l,c])=>btn('Level '+l+' · Cell '+c,'mxChange('+l+','+c+')','flat')).join(' '):'No exact match in the verified cells.';
+ guard(()=>{
+  const raw=$('mxAmount').value.trim(),v=readAmt(raw),l=+$('mxFilter').value;
+  ok(Number.isSafeInteger(v)&&v>0,'Enter a positive whole-rupee Basic Pay.');
+  const matches=[];for(const row of mxRows())if(!l||l===row.level)row.cells.forEach((amount,index)=>{if(amount===v)matches.push([row.level,index+1])});
+  const out=$('mxMatches');
+  out.innerHTML=matches.length?'<small>'+esc(matches.length===1?uiMessage('One exact match','एक सटीक मिलान'):uiMessage(matches.length+' exact matches – choose the level',matches.length+' सटीक मिलान – Level चुनें'))+'</small>'+matches.map(([level,cell])=>btn('Level '+level+' · Cell '+cell,'mxLocate('+level+','+cell+')','flat').replace('<button ','<button data-mx-match-level="'+level+'" data-mx-match-cell="'+cell+'" aria-pressed="false" ')).join(' '):uiMessage('No exact match in the verified cells.','सत्यापित Cells में सटीक मिलान नहीं।');
+  if(matches.length===1)mxLocate(matches[0][0],matches[0][1]);
  })
+}
+
+function mxLocate(n,c){
+ const level=+n,cell=+c,row=mxFindLevel(level);if(!row||row.cells[cell-1]==null)return;
+ let table=document.querySelector('.mxScroll');
+ if(!table||(!matrixFull&&level!==matrixLevel)){
+  matrixLevel=level;matrixCell=cell;
+  if(table)table.outerHTML=mxTable();else render();
+  table=document.querySelector('.mxScroll');
+  if($('mxLevelSelect'))$('mxLevelSelect').value=String(level);
+  if($('mxSummary'))$('mxSummary').innerHTML=mxSummaryText(row,cell);
+  if($('mxReviewOutput'))$('mxReviewOutput').textContent='';
+ }else mxChange(level,cell);
+ if(!table)return;
+ const target=table.querySelector('button[data-mx-level="'+level+'"][data-mx-cell="'+cell+'"]');if(!target)return;
+ for(const b of document.querySelectorAll('#mxMatches [data-mx-match-level]')){
+  const active=Number(b.dataset.mxMatchLevel)===level&&Number(b.dataset.mxMatchCell)===cell;
+  b.setAttribute('aria-pressed',String(active));b.classList.toggle('primary',active);b.classList.toggle('flat',!active)
+ }
+ const rect=table.getBoundingClientRect();
+ if(rect.top<0||rect.bottom>window.innerHeight)table.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});
+ const tr=table.getBoundingClientRect(),br=target.getBoundingClientRect();
+ const header=table.querySelector('thead')?.getBoundingClientRect().height||0;
+ const rowHeader=table.querySelector('tbody th')?.getBoundingClientRect().width||0;
+ const xMid=tr.left+rowHeader+(table.clientWidth-rowHeader)/2,yMid=tr.top+header+(table.clientHeight-header)/2;
+ table.scrollTo({left:Math.max(0,Math.min(table.scrollWidth-table.clientWidth,table.scrollLeft+br.left+br.width/2-xMid)),top:Math.max(0,Math.min(table.scrollHeight-table.clientHeight,table.scrollTop+br.top+br.height/2-yMid)),behavior:'auto'});
+ target.focus({preventScroll:true});
 }
 
 function mxChange(n,c=1,fromCell=false){
@@ -60,6 +91,7 @@ function mxChange(n,c=1,fromCell=false){
  if($('mxLevelSelect'))$('mxLevelSelect').value=String(l);
  const summary=$('mxSummary');if(summary)summary.innerHTML=mxSummaryText(x,k);
  if($('mxReviewOutput'))$('mxReviewOutput').textContent='';
+ if(fromCell)for(const b of document.querySelectorAll('#mxMatches [data-mx-match-level]')){const active=Number(b.dataset.mxMatchLevel)===l&&Number(b.dataset.mxMatchCell)===k;b.setAttribute('aria-pressed',String(active));b.classList.toggle('primary',active);b.classList.toggle('flat',!active)}
 }
 
 function mxApply(target){

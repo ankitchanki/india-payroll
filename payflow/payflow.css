@@ -928,3 +928,22 @@ body{background:var(--bg);background-attachment:scroll}
  #pay.shell.slipMode .slipGrid>.sRight.glass{grid-column:2;grid-row:1/4;min-height:0;align-self:start;max-height:100%;overflow:auto}
  #pay.shell.slipMode>main>small{grid-row:4;grid-column:1/-1}
 }
+
+/* Compact Personal CA sidebar and explicit expanded collapse button. */
+@media screen{
+ #personal aside .desk-tail{grid-template-columns:minmax(0,1fr);justify-items:stretch}
+ #personal aside .desk-control-grid{grid-template-columns:minmax(0,1fr)}
+ #personal aside .desk-control-grid select{width:100%}
+ :is(#pay,#personal) aside .brand>.pfExpandedToggle{display:none}
+ @media(min-width:1121px){
+  :is(#pay,#personal).shell:not(.pfRailCollapsed) aside>.brand{display:flex;gap:7px;align-items:center;min-width:0;padding-inline:0}
+  :is(#pay,#personal).shell:not(.pfRailCollapsed) aside>.brand>div{flex:1;min-width:0;font-size:19px;line-height:1.2}
+  :is(#pay,#personal).shell:not(.pfRailCollapsed) aside>.brand>.pfBrandToggle{pointer-events:none;cursor:default}
+  :is(#pay,#personal).shell:not(.pfRailCollapsed) aside>.brand>.pfBrandToggle>.mark{display:block}
+  :is(#pay,#personal).shell:not(.pfRailCollapsed) aside>.brand>.pfBrandToggle>.pfPanelGlyph{display:none}
+  :is(#pay,#personal).shell:not(.pfRailCollapsed) aside>.brand>.pfExpandedToggle{
+   display:inline-grid;place-items:center;flex:0 0 auto;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;border-radius:var(--pf-rect-radius);background:transparent
+  }
+  :is(#pay,#personal).shell.pfRailCollapsed aside>.brand>.pfExpandedToggle{display:none}
+ }
+}

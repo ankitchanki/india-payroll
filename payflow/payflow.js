@@ -2,6 +2,9 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}),rs=v=>(v<0?'−':'')+'₹'+fmt.format(Math.abs(v)),sum=a=>a.reduce((x,y)=>x+y,0);
 const months='April May June July August September October November December January February March'.split(' ').map((x,i)=>x+' '+(i<9?2026:2027));
+function deviceSalaryMonth(now=new Date()){return String(now.getFullYear())+'-'+String(now.getMonth()+1).padStart(2,'0')}
+function currentPayrollMonth(now=new Date()){return Math.max(0,Math.min(11,(now.getFullYear()-2026)*12+now.getMonth()-3))}
+function deviceMonthInPayrollYear(now=new Date()){return (now.getFullYear()-2026)*12+now.getMonth()-3>=0&&(now.getFullYear()-2026)*12+now.getMonth()-3<12}
 const labels={basic:'Basic pay',da:'Dearness allowance',hra:'House rent allowance',flex:'Taxable allowance',bonus:'One-time bonus',pf:'Employee PF / GPF',nps:'Employee NPS',esi:'Employee ESI',pt:'Professional tax',other:'Other deductions',er:'Employer NPS'};
 const keys=Object.keys(labels), earnings=keys.slice(0,5), deductions=keys.slice(5,10), amount=(p,ks)=>sum(ks.map(k=>p[k]));
 const RULE={version:'IN-TY26-1',limits:[400000,800000,1200000,1600000,2000000,2400000],rates:[0,5,10,15,20,25,30],rebate:1200000,cess:4,standard:75000};
@@ -49,7 +52,7 @@ make('PF-103','Meera Iyer','Design',[55000,0,22000,13000,0,1800,0,0,200]),
 make('PF-104','Rohan Verma','Operations',[64000,0,26000,16250,0,1800,0,0,200]),
 make('PF-105','Sara Khan','Finance',[78000,0,31000,21000,0,1800,0,0,200,0,4500]),
 make('PF-106','Dev Nair','Engineering',[95000,0,38000,32000,0,1800,0,0,200])]:[]}}
-let db=fresh(false),month=0,page=0,chosen=new Set(),person='',query='',timer;
+let db=fresh(false),month=currentPayrollMonth(),page=0,chosen=new Set(),person='',query='',timer;
 const icons=['M3 4h18v16H3z M3 9h18M9 9v11','M3 19h18M6 15v-4M12 15V4M18 15V8','M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z','M12 3l9 4v5q-1 6-9 10-8-4-9-10V7z M8 12l3 3 5-6','M5 12h14M12 5v14','M12 3v12M7 10l5 5 5-5M4 16v5h16v-5','M4 7h16v13H4z M8 7V4h8v3M4 11h16M10 11v2h4v-2','M4 4h16v16H4zM8 9h8M8 13h8M8 17h5','M4 12l5 5L20 6'];
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
 const navNames=['Payroll','Tax planner','Print Studio','Data & audit'],titles=['Payroll register','Tax planner','A4 Print Studio','Data & audit','Salary Slip Generator','Payroll Settings','MP 7th Pay Matrix'];
@@ -89,7 +92,7 @@ function pfSyncSidebarPrefs(){
   theme.setAttribute('aria-label',t);theme.setAttribute('title',t);theme.setAttribute('aria-pressed',String(dark));
   const l=hi?'भाषा: हिंदी। English में बदलें':'Language: English. Switch to हिंदी';
   lang.setAttribute('aria-label',l);lang.setAttribute('title',l);
-  const span=lang.querySelector('span');if(span.textContent!==(hi?'हि':'EN'))span.textContent=hi?'हि':'EN';
+  const span=lang.querySelector('span');if(span.textContent!==(hi?'HI':'EN'))span.textContent=hi?'HI':'EN';
   for(const b of root.querySelectorAll('.langPair button'))b.setAttribute('aria-pressed',String(b.dataset.locale===interfaceLanguage));
  }
 }
@@ -107,6 +110,12 @@ function pfInstallSidebarPrefs(aside,label,open,id){
    button=brand.querySelector('.pfBrandToggle');if(mark)button.prepend(mark);
   }
   button.setAttribute('title',label);button.setAttribute('aria-label',label);button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-controls',id);
+  let expanded=brand.querySelector('.pfExpandedToggle');
+  if(!expanded){brand.insertAdjacentHTML('beforeend','<button type="button" class="pfExpandedToggle" translate="no" onclick="pfToggleSidebar()">'+pfPanelGlyph()+'</button>');expanded=brand.querySelector('.pfExpandedToggle')}
+  expanded.setAttribute('title',label);expanded.setAttribute('aria-label',label);expanded.setAttribute('aria-expanded',String(open));expanded.setAttribute('aria-controls',id);
+  const desktopExpanded=!pfSidebarMedia.matches&&open;
+  button.tabIndex=desktopExpanded?-1:0;if(desktopExpanded)button.setAttribute('aria-hidden','true');else button.removeAttribute('aria-hidden');
+  expanded.tabIndex=desktopExpanded?0:-1;
  }
  if(!aside.querySelector('.pfPreferences'))aside.insertAdjacentHTML('beforeend',pfSidebarPrefMarkup());
  pfSyncSidebarPrefs();
@@ -130,7 +139,7 @@ function pfSidebarApply(){
  if(!aside.querySelector('.pfSidebarClose'))aside.insertAdjacentHTML('afterbegin',pfSidebarButton(uiMessage('Close sidebar','साइडबार बंद करें'),'pfCloseDrawer()','pfSidebarClose'));
  if(!root.querySelector('.pfDrawerOverlay'))root.insertAdjacentHTML('afterbegin','<button type="button" class="pfDrawerOverlay" tabindex="-1" aria-hidden="true" onclick="pfCloseDrawer()"></button>');
  const nav=aside.querySelector('.nav');
- if(nav&&!nav.querySelector('.pfRailSwitch'))nav.insertAdjacentHTML('beforeend',btn(inTax?'Payroll':'Personal tax studio',inTax?'openRegister()':'switchMode(true)','pfRailSwitch',inTax?6:1));
+ if(nav&&!nav.querySelector('.pfRailSwitch,.pfPayrollLink'))nav.insertAdjacentHTML('beforeend',btn(inTax?'Payroll':'Personal tax studio',inTax?'openRegister()':'switchMode(true)','pfRailSwitch',inTax?6:1));
  for(const b of aside.querySelectorAll('.nav button')){
   const name=b.textContent.trim();if(!name)continue;b.setAttribute('aria-label',name);b.setAttribute('title',name);b.dataset.railName=name;
  }
@@ -141,7 +150,7 @@ function pfToggleSidebar(){
   if(pfSidebarDrawer)pfSidebarRoot()?.querySelector('.pfSidebarClose')?.focus({preventScroll:true});
   else pfSidebarRoot()?.querySelector('.pfSidebarLaunch')?.focus({preventScroll:true});
  }else{
-  pfSidebarCollapsed=!pfSidebarCollapsed;try{localStorage.setItem('pf-sidebar-collapsed',pfSidebarCollapsed?'1':'0')}catch{}pfSidebarApply();
+  const hadBrandFocus=document.activeElement?.matches('.pfBrandToggle,.pfExpandedToggle');pfSidebarCollapsed=!pfSidebarCollapsed;try{localStorage.setItem('pf-sidebar-collapsed',pfSidebarCollapsed?'1':'0')}catch{}pfSidebarApply();if(hadBrandFocus)pfSidebarRoot()?.querySelector(pfSidebarCollapsed?'.pfBrandToggle':'.pfExpandedToggle')?.focus({preventScroll:true});
  }
 }
 function pfCloseDrawer(restore=true){
@@ -207,7 +216,7 @@ function render(){scheduleVault();
  person=current()?.id||'';$('nav').innerHTML=btn('Dashboard','switchPage(9)','',0)+navNames.map((x,i)=>btn(x,'go('+i+')',i===page?'on':'',i)).join('')+btn('Salary Slip Generator','go(4)',page===4?'on':'',7)+btn('Payroll Settings','go(5)',page===5?'on':'',3)+btn('MP 7th Pay Matrix','matrixOpen()',page===6?'on':'',0);$('title').textContent=titles[page];
  $('classic-header').innerHTML=classicHeaderButton();$('classic-header').firstElementChild.toggleAttribute('data-current',page===4);if(page===4)$('classic-header').firstElementChild.setAttribute('aria-current','page');
  $('actions').innerHTML='<select aria-label="Payroll month" id="month" onchange="period(+this.value)">'+options(months,month)+'</select>'+(page===0?btn('Add employee','edit()','primary',4):page<3&&person?picker():'');
- $('notice').innerHTML='<span>'+esc(db.org)+' &nbsp; · &nbsp; '+(db.demo?'Fictional sample':'Local workspace')+' &nbsp; · &nbsp; '+(month<=db.closed?'Locked figures':'Draft estimates')+'</span>'+(db.demo?btn('Start empty','resetData(false)','flat'):(vault?'<span class="saveState">'+esc(vaultState)+'</span>':'<span class="chip">Session only</span>'));
+ $('notice').innerHTML='<span>'+esc(db.org)+' &nbsp; · &nbsp; '+(db.demo?'Fictional sample':'Local workspace')+' &nbsp; · &nbsp; '+(month<=db.closed?'Locked figures':'Draft estimates')+(deviceMonthInPayrollYear()?'':' &nbsp; · &nbsp; '+esc(uiMessage('Device month outside FY 2026–27; select a supported month','डिवाइस का माह FY 2026–27 के बाहर है; समर्थित माह चुनें')))+'</span>'+(db.demo?btn('Start empty','resetData(false)','flat'):(vault?'<span class="saveState">'+esc(vaultState)+'</span>':'<span class="chip">Session only</span>'));
  $('content').innerHTML=page===0?register():page===3?audit():page===4?classicWorkspace():page===5?frSettings():page===6?matrixWorkspace():!person?'<div class="glass pad">No active staff in this month. Choose another month or add staff in Payroll.</div>':page===1?plan():studio();
  if(!person&&(page===1||page===2))$('content').innerHTML='<section class="glass emptyPF"><h2>No active employees</h2><p>Select another month or add an employee in Payroll.</p>'+btn('Open payroll','go(0)','primary')+'</section>';
  if(page===0)list();if(page===1&&person)simulate();if(page===2&&person)preview();slipHeader();if(page===4)classicRefresh();preparePrint();if(!inTax)markView()
@@ -438,7 +447,7 @@ function checkDB(x){
  if(x.payrollRates!==undefined){ok(x.payrollRates&&typeof x.payrollRates==='object','Invalid payroll rates.');for(const k of Object.keys(payrollDefaults))ok(payRate(x.payrollRates[k])===x.payrollRates[k],'Invalid payroll rates.');}clean(x.org);clean(x.heading,48);ok(typeof x.note==='string'&&x.note.length<=135&&!/[\u0000-\u001f]/.test(x.note),'Invalid note.');let ids=new Set();
  for(let e of x.staff){validate(e);ok(!ids.has(e.id),'Duplicate employee ID.');ids.add(e.id);ok(e.pay.every((p,i)=>!p||i>x.closed||p.actual!==null),'Missing locked withholding.')}return x
 }
-function replace(x){db=x;month=Math.min(11,x.closed+1);chosen.clear();page=0;query='';person='';render()}
+function replace(x){db=x;month=currentPayrollMonth();chosen.clear();page=0;query='';person='';render()}
 function resetData(demo){if(confirm('Replace current session with '+(demo?'fictional samples':'an empty workspace')+'? Unsaved changes will be lost.'))replace(fresh(demo))}
 async function loadFile(el,kind){
  try{let f=el.files[0];if(!f)return;el.value='';ok(f.size<=20000000,'Choose a file under 20 MB.');let s=await f.text();
@@ -991,8 +1000,8 @@ function sources(){
 function draw(){
  if(!inTax)return;
  let b=book(),pass=analyticalChecks().filter(t=>t[1]).length;
- $('personal').innerHTML=`<aside class="glass">${$('pay').querySelector('.brand').outerHTML.replace('id="logo"','id="logoCA"').replace('url(#logo)','url(#logoCA)')}<nav class="nav" aria-label="Tax workspaces">${names.map((n,i)=>btn(n,'taxGo('+i+')',i===section?'on':'',[7,3,1,0,2,6,3,1,0,0][i])).join('')}</nav><div class="tail desk-tail"><section class="deskTools" aria-label="Personal CA settings"><span class="cap">Personal CA</span><div class="desk-control-grid"><select aria-label="Professional tax state" onchange="pref('state',this.value)"><option value="MP">Madhya Pradesh</option><option value="Other" ${b.state==='Other'?'selected':''}>Other state · manual</option><option value="None" ${b.state==='None'?'selected':''}>PT exempt</option></select>
- ${btn(masked?'PAN masked':'Mask details','masked=!masked;draw()')}</div></section>${btn('Payroll','openRegister()','',6)}<small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Download a backup before closing.</small><small class="filing-language">ITR-1 and A4 documents keep their English filing labels.</small></div></aside>
+ $('personal').innerHTML=`<aside class="glass">${$('pay').querySelector('.brand').outerHTML.replace('id="logo"','id="logoCA"').replace('url(#logo)','url(#logoCA)')}<nav class="nav" aria-label="Tax workspaces">${names.map((n,i)=>(i===1?btn('Payroll','openRegister()','pfPayrollLink',6):'')+btn(n,'taxGo('+i+')',i===section?'on':'',[7,3,1,0,2,6,3,1,0,0][i])).join('')}</nav><div class="tail desk-tail"><section class="deskTools" aria-label="Personal CA settings"><span class="cap">Personal CA</span><div class="desk-control-grid"><select aria-label="Professional tax state" onchange="pref('state',this.value)"><option value="MP">MP</option><option value="Other" ${b.state==='Other'?'selected':''}>Other state · manual</option><option value="None" ${b.state==='None'?'selected':''}>PT exempt</option></select>
+ </div></section><small class="privacy-note">Your data stays in this browser. Nothing is uploaded. Download a backup before closing.</small><small class="filing-language">ITR-1 and A4 documents keep their English filing labels.</small></div></aside>
  <main class="stack studioMain">
  <header class="pfHeader"><div><div class="trail">PayFlow　/　${section===9?'Home':'Personal CA　/　'+names[section]}</div><div class="row"><h1>${heads[section]}</h1><select aria-label="Year" onchange="yearGo(+this.value)">${years.map((n,i)=>`<option value="${i}" ${yr===i?'selected':''}>${n}</option>`).join('')}</select>${btn('CA Self-Audit: '+pass+'/8 '+(pass===8?'Verified ✓':'passed'),'testsOpen()',pass===8?'pfBadge':'bad')}</div></div><div class="row">${deskBar()}${classicHeaderButton()}</div></header>
   <div class="labels"><span class="chip">${yr?'Tax year 2026–27':'AY 2026–27'}</span><span id="filename">${statusOf(b)}</span><span>·</span><span>${vault?'Saved on device':'Private session'}</span></div>
@@ -1005,7 +1014,7 @@ let interfaceLanguage='en';
 try{if(localStorage.getItem('pf-language')==='hi')interfaceLanguage='hi'}catch{}
 stageNames.forEach((n,i)=>{for(const prefix of ['', '●　','● '])HI[prefix+(i+1)+'. '+n]=prefix+(i+1)+'. '+['प्रोफ़ाइल और सेटिंग','आय और वेतन','ब्याज और आवास','कटौतियाँ (80C / 80D)','मिलान और समीक्षा'][i]});
 ['Salary','Housing','Deductions','Review'].forEach((n,i)=>HI['Save & Continue to '+n+' →']='सहेजें और '+['वेतन','आवास','कटौती','समीक्षा'][i]+' पर जाएँ →');
-const langWidget=()=>`<div class="langPair" role="group" aria-label="Language / भाषा" translate="no">${['en','hi'].map(code=>`<button type="button" data-locale="${code}" aria-label="${code==='en'?'English':'हिंदी'}" aria-pressed="${interfaceLanguage===code}" onclick="setInterfaceLanguage(this.dataset.locale)">${code==='en'?'English':'हिंदी'}</button>`).join('')}</div>`;
+const langWidget=()=>`<div class="langPair" role="group" aria-label="Language / भाषा" translate="no">${['en','hi'].map(code=>`<button type="button" data-locale="${code}" aria-label="${code==='en'?'English':'हिंदी'}" aria-pressed="${interfaceLanguage===code}" onclick="setInterfaceLanguage(this.dataset.locale)">${code.toUpperCase()}</button>`).join('')}</div>`;
 const protectSelectors='script,style,#print,.paper,.taxpaper,.person,[contenteditable=true],textarea,[translate=no]';
 const localeText=new WeakMap(),localeAttrs=new WeakMap();
 const HINDI_MONTHS={January:'जनवरी',February:'फ़रवरी',March:'मार्च',April:'अप्रैल',May:'मई',June:'जून',July:'जुलाई',August:'अगस्त',September:'सितंबर',October:'अक्टूबर',November:'नवंबर',December:'दिसंबर'};
@@ -1082,7 +1091,7 @@ const classicEarn={basic:'Basic',dp:'DP',da:'DA',hra:'HRA',med:'MED',conv:'CONV.
 const classicCut={pf:'PF',hrr:'HRR',adr:'ADR',tds:'Itax',depd:'Depd',misc:'Misc.',vpf:'VPF',arpf:'Ar.PF',gi:'GI',sss:'SSS',sladr:'SLADR',pt:'P.Tax',ewf:'EWF',lnpf:'LN.PF',nps:'Employee NPS'};
 const classicPrinted={cpf:'CPF Cont.',balance:'Balance',paid:'Pd.Amt.',er:'Employer NPS (separate)'};
 const classicKeys={...classicHeaders,...classicEarn,...classicCut,...classicPrinted};
-let classic={},classicRows={},classicMasked=true,classicBusy=false,classicPending=null,classicNotes=[],classicSheetRows=[];
+let classic={month:deviceSalaryMonth()},classicMonthAuto=true,classicRows={},classicMasked=true,classicBusy=false,classicPending=null,classicNotes=[],classicSheetRows=[];
 const classicLabel=(en,hi)=>uiMessage(en,hi);
 const amountClassic=(raw)=>raw==null||String(raw).trim()===''?0:Math.round(readAmt(String(raw))*100);
 
@@ -1101,7 +1110,8 @@ function classicField(k,label){
  const stringField=Object.hasOwn(classicHeaders,k),isMonth=k==='month';
  return '<label><span'+(literal?' translate="no"':'')+'>'+esc(label)+'</span><input '+(literal?'translate="no" ':'')+(['account','pan'].includes(k)&&classicMasked?'type="password" autocomplete="off" ':stringField?'':'placeholder="₹ 0" ')+(isMonth?'type="month"':!stringField||k==='days'?'inputmode="decimal"':'')+' aria-label="'+esc(label)+'" maxlength="'+(stringField?75:16)+'" data-slip-field="'+k+'" value="'+esc(classic[k]??'')+'" oninput="setClassic(this)"></label>';
 }
-function setClassic(el){const k=el.dataset.slipField;if(['org','name','code'].includes(k)&&classicNormalize(classic[k])!==classicNormalize(el.value))classicReviewContext={level:'',dni:''};classic[k]=el.value;classicRefresh()}
+function classicDraftHasData(){return Object.entries(classic).some(([k,v])=>!(k==='month'&&classicMonthAuto)&&String(v??'').trim()!=='')}
+function setClassic(el){const k=el.dataset.slipField;if(k==='month')classicMonthAuto=false;if(['org','name','code'].includes(k)&&classicNormalize(classic[k])!==classicNormalize(el.value))classicReviewContext={level:'',dni:''};classic[k]=el.value;classicRefresh()}
 function classicCoverage(s,m){
  const identity=classicIdentity(s);
  const found=Object.values(classicRows).filter(r=>r.who===identity&&r.fy===m.fy).sort((a,b)=>a.index-b.index);
@@ -1140,15 +1150,15 @@ function classicTracker(){
 }
 
 function slipSample(){
- if(Object.values(classic).some(Boolean)&&!confirm('Replace this draft with fictional figures?'))return;
- classicResetReview();classic={org:'Demo Employer',name:'Sample Employee',code:'DEMO-01',role:'Designer',month:'2026-04',days:'30',basic:'40000',da:'5000',hra:'10000',pf:'1800',pt:'208',tds:'0'};
+ if(classicDraftHasData()&&!confirm('Replace this draft with fictional figures?'))return;
+ classicResetReview();classicMonthAuto=false;classic={org:'Demo Employer',name:'Sample Employee',code:'DEMO-01',role:'Designer',month:'2026-04',days:'30',basic:'40000',da:'5000',hra:'10000',pf:'1800',pt:'208',tds:'0'};
  classicPending=null;classicNotes=[];classicSheetRows=[];classicMasked=true;render()
 }
 
 
 function slipPDF(){guard(()=>{validateClassic(classic);if(confirm('Choose Save as PDF in the print dialog to download the slip.'))printClassic()})}
 function toggleClassicMask(){classicMasked=!classicMasked;render();toast(classicMasked?'PAN and account masked.':'PAN and account visible in the preview and print.')}
-function resetClassic(){if(Object.values(classic).some(Boolean)&&!confirm(classicLabel('Clear this slip draft? Recorded months remain.','इस पर्ची का मसौदा साफ़ करें? दर्ज महीने बने रहेंगे।')))return;classicResetReview();classic={};classicMasked=true;classicNotes=[];classicPending=null;classicSheetRows=[];render()}
+function resetClassic(){if(classicDraftHasData()&&!confirm(classicLabel('Clear this slip draft? Recorded months remain.','इस पर्ची का मसौदा साफ़ करें? दर्ज महीने बने रहेंगे।')))return;classicResetReview();classicMonthAuto=true;classic={month:deviceSalaryMonth()};classicMasked=true;classicNotes=[];classicPending=null;classicSheetRows=[];render()}
 function validateClassic(s){
  const m=classicMonth(s);ok(m,'Choose the salary month.');ok(s.org?.trim()&&s.name?.trim(),'Enter employer and employee name.');
  ok(String(s.basic??'').trim()!==''&&amountClassic(s.basic)>0,'Enter a positive Basic salary.');if(s.days)ok(/^\d+$/.test(s.days)&&Number(s.days)<=new Date(Date.UTC(m.year,m.m,0)).getUTCDate(),'Paid days must fit the selected month.');
@@ -1272,10 +1282,13 @@ function applyClassicMatches(){
  if(!classicPending)return;
  const source=classicPending;
  const identity=s=>String(s??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
- if(['code','name','month'].some(k=>identity(source[k])&&identity(classic[k])&&identity(source[k])!==identity(classic[k]))){toast('This file belongs to a different employee or month. Save your draft, then clear it before importing.');return}
- for(const [k,v] of Object.entries(source))if(Object.hasOwn(classicKeys,k)&&!String(classic[k]??'').trim())classic[k]=String(v);
+ const autoMonthCanChange=classicMonthAuto&&!classicDraftHasData()&&Boolean(classicMonth(source));
+ if(['code','name','month'].some(k=>!(k==='month'&&autoMonthCanChange)&&identity(source[k])&&identity(classic[k])&&identity(source[k])!==identity(classic[k]))){toast('This file belongs to a different employee or month. Save your draft, then clear it before importing.');return}
+ if(autoMonthCanChange){classic.month=String(source.month);classicMonthAuto=false}
+ for(const [k,v] of Object.entries(source))if(Object.hasOwn(classicKeys,k)&&!String(classic[k]??'').trim()){classic[k]=String(v);if(k==='month')classicMonthAuto=false}
+ if(classicMonth(source)&&identity(source.month)===identity(classic.month))classicMonthAuto=false;
  classicEvidence={source:Object.fromEntries(['org','code','name','month','grossExpected','cutExpected','netExpected'].filter(k=>Object.hasOwn(source,k)).map(k=>[k,source[k]]))};
- classicPending=null;classicSheetRows=[];classicNoteSelected=-1;classicNotes=[];render();
+ classicPending=null;classicSheetRows=[];classicNoteSelected=-1;classicNotes=classicMonthAuto&&!classicMonth(source)?[classicLabel('No salary month was detected in the file. The current device month is selected; verify it before recording.','फ़ाइल में वेतन माह नहीं मिला। डिवाइस का वर्तमान माह चुना है; दर्ज करने से पहले जाँचें।')]:[];render();
 }
 async function readClassic(file){
  if(!file||classicBusy)return;classicBusy=true;
