@@ -61,7 +61,72 @@ function guard(f){try{return f()}catch(x){if($('modal').open&&$('err'))$('err').
 const active=()=>db.staff.filter(e=>e.pay[month]),visible=()=>active().filter(e=>(e.name+' '+e.team+' '+e.id).toLowerCase().includes(query.toLowerCase())),selected=()=>active().filter(e=>chosen.has(e.id)),current=()=>active().find(e=>e.id===person)||active()[0];
 function go(i){page=i;query='';render();window.scrollTo(0,0)}
 function openRegister(i=0){page=i;query='';switchMode(false)}
+
+const pfSidebarMedia=matchMedia('(max-width: 1120px)');
+let pfSidebarCollapsed=false,pfSidebarDrawer=false;
+try{pfSidebarCollapsed=localStorage.getItem('pf-sidebar-collapsed')==='1'}catch{}
+const pfSidebarRoot=()=>inTax?$('personal'):$('pay');
+function pfSidebarButton(label,action,style){
+ return '<button type="button" class="pfSidebarToggle '+style+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="'+action+'">'+
+ '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></svg></button>';
+}
+function pfSidebarApply(){
+ const root=pfSidebarRoot();if(!root)return;
+ const aside=root.querySelector('aside'),main=root.querySelector('main'),header=root.querySelector('.workspace-header,.pfHeader');
+ if(!aside||!main||!header)return;
+ const id=inTax?'pfCaSidebar':'pfPayrollSidebar',mobile=pfSidebarMedia.matches,open=mobile?pfSidebarDrawer:!pfSidebarCollapsed;
+ aside.id=id;aside.setAttribute('aria-label',uiMessage('Workspace sidebar','कार्यस्थान साइडबार'));
+ root.classList.toggle('pfRailCollapsed',!mobile&&pfSidebarCollapsed);
+ root.classList.toggle('pfDrawerOpen',mobile&&open);
+ aside.inert=mobile&&!open;main.inert=mobile&&open;
+ if(mobile&&open){aside.setAttribute('role','dialog');aside.setAttribute('aria-modal','true')}else{aside.removeAttribute('role');aside.removeAttribute('aria-modal')}
+ let toggle=header.querySelector('.pfSidebarLaunch');
+ const label=mobile?(open?uiMessage('Close sidebar','साइडबार बंद करें'):uiMessage('Open sidebar','साइडबार खोलें')):open?uiMessage('Collapse sidebar','साइडबार छोटा करें'):uiMessage('Expand sidebar','साइडबार बड़ा करें');
+ if(!toggle){header.insertAdjacentHTML('afterbegin',pfSidebarButton(label,'pfToggleSidebar()','pfSidebarLaunch'));toggle=header.querySelector('.pfSidebarLaunch')}
+ toggle.setAttribute('aria-label',label);toggle.setAttribute('title',label);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-controls',id);
+ if(!aside.querySelector('.pfSidebarClose'))aside.insertAdjacentHTML('afterbegin',pfSidebarButton(uiMessage('Close sidebar','साइडबार बंद करें'),'pfCloseDrawer()','pfSidebarClose'));
+ if(!root.querySelector('.pfDrawerOverlay'))root.insertAdjacentHTML('afterbegin','<button type="button" class="pfDrawerOverlay" tabindex="-1" aria-hidden="true" onclick="pfCloseDrawer()"></button>');
+ const nav=aside.querySelector('.nav');
+ if(nav&&!nav.querySelector('.pfRailSwitch'))nav.insertAdjacentHTML('beforeend',btn(inTax?'Payroll':'Personal tax studio',inTax?'openRegister()':'switchMode(true)','pfRailSwitch',inTax?6:1));
+ for(const b of aside.querySelectorAll('.nav button')){
+  const name=b.textContent.trim();if(!name)continue;b.setAttribute('aria-label',name);b.setAttribute('title',name);b.dataset.railName=name;
+ }
+}
+function pfToggleSidebar(){
+ if(pfSidebarMedia.matches){
+  pfSidebarDrawer=!pfSidebarDrawer;pfSidebarApply();
+  if(pfSidebarDrawer)pfSidebarRoot()?.querySelector('.pfSidebarClose')?.focus({preventScroll:true});
+  else pfSidebarRoot()?.querySelector('.pfSidebarLaunch')?.focus({preventScroll:true});
+ }else{
+  pfSidebarCollapsed=!pfSidebarCollapsed;try{localStorage.setItem('pf-sidebar-collapsed',pfSidebarCollapsed?'1':'0')}catch{}pfSidebarApply();
+ }
+}
+function pfCloseDrawer(restore=true){
+ if(!pfSidebarDrawer)return;
+ pfSidebarDrawer=false;pfSidebarApply();
+ if(restore)pfSidebarRoot()?.querySelector('.pfSidebarLaunch')?.focus({preventScroll:true});
+}
+function pfSidebarListeners(){
+ pfSidebarMedia.addEventListener('change',()=>{pfSidebarDrawer=false;pfSidebarApply()});
+ document.addEventListener('click',e=>{
+  if(pfSidebarDrawer&&e.target.closest('aside .nav button,aside .returnCA')){pfCloseDrawer(false);queueMicrotask(()=>pfSidebarRoot()?.querySelector('.pfSidebarLaunch')?.focus({preventScroll:true}))}
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(!pfSidebarDrawer||!pfSidebarMedia.matches)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pfCloseDrawer();return}
+  if(e.key!=='Tab')return;
+  const scope=pfSidebarRoot()?.querySelector('aside');
+  const items=[...(scope?.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href],input:not([disabled])')||[])].filter(x=>x.offsetParent!==null);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+ },true);
+}
+
+
 function markView(){
+ pfSidebarApply();
  syncRoute();
  const root=inTax?$('personal'):$('pay');
  const nav=root.querySelector('.nav'),active=nav?.querySelector('.on');
@@ -957,7 +1022,7 @@ function setInterfaceLanguage(value){
  interfaceLanguage=value==='hi'?'hi':'en';
  try{localStorage.setItem('pf-language',interfaceLanguage)}catch{}
  if(!inTax&&page===4)classicRefresh();
- syncInterface()
+ syncInterface();pfSidebarApply()
 }
 function observeInterface(){
  let raf=0;
@@ -1199,7 +1264,7 @@ async function readClassic(file){
  finally{bitmap?.close();if(worker)await worker.terminate().catch(()=>{});classicBusy=false;if(page===4)render()}
 }
 
-function initApp(){deskKeys();
+function initApp(){deskKeys();pfSidebarListeners();
  try{let saved=localStorage.getItem('pf-theme');if(['auto','light','dark'].includes(saved))$('theme').value=saved}catch{}
  $('theme').onchange=appearance;media.addEventListener('change',()=>{appearance();if(inTax)draw()});appearance();render();draw();
  window.addEventListener('resize',()=>{if(inTax&&section===4)sizePage()});

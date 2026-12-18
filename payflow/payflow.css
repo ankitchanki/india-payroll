@@ -573,3 +573,104 @@ body{background:var(--bg);background-attachment:scroll}
 #personal button.quickLink:hover{background:var(--wash);border-color:var(--active)}
 }
 @media screen{.mxScroll{max-height:65vh;overflow:auto;max-width:100%}.mxScroll table{border-collapse:separate;border-spacing:0}.mxScroll thead th{position:sticky;top:0;z-index:2;background:var(--frNav,var(--bg));text-wrap:nowrap}.mxScroll tbody th{position:sticky;left:0;background:var(--frNav,var(--bg));z-index:1}.mxScroll td,.mxScroll th{font-variant-numeric:tabular-nums}.mxScroll td button{white-space:nowrap}}
+
+/* Consistent PayFlow desktop/mobile geometry. Printed A4 pages are unchanged. */
+@media screen {
+ :root{--pf-control-size:40px;--pf-rect-radius:7px;--pf-rect-gap:10px;--pf-control-pad:10px;--pf-control-font:.875rem}
+ #pay,#personal,#modal{min-width:0}
+ #pay main,#personal main,#pay .workspace-header,#personal .pfHeader,#pay #content,#pay .panel,.frSplit>*,.frFields>*,.slipGrid>*{min-width:0;max-width:100%}
+ #pay button:not(.person),#personal button,#modal button,#pay input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),#personal input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),#modal input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),#pay select,#personal select,#modal select{
+   box-sizing:border-box;
+   block-size:auto;
+   min-block-size:var(--pf-control-size);
+   max-inline-size:100%;
+   border-radius:var(--pf-rect-radius);
+   padding-block:7px;
+   padding-inline:var(--pf-control-pad);
+   font-size:var(--pf-control-font);
+   line-height:1.35;
+ }
+ #pay button:not(.person),#personal button,#modal button{white-space:normal;overflow-wrap:anywhere;align-items:center;justify-content:center;flex-shrink:0}
+ #pay select,#personal select,#modal select{padding-inline-end:29px;text-overflow:ellipsis}
+ #pay select:focus,#personal select:focus,#modal select:focus{outline-offset:2px}
+ #pay:is(.slipMode,:not(.slipMode)) button:not(.person),#pay:is(.slipMode,:not(.slipMode)) :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select),#pay.slipMode .slipGrid button.primary,#pay.slipMode .sUpload .flat,#personal .pfHeader :is(button,select),#personal .pfTabs button,#personal .pfHead button,#personal .pfGo button,#personal .drop button,#personal #fast button{
+   min-block-size:var(--pf-control-size);
+   border-radius:var(--pf-rect-radius);
+   padding:7px var(--pf-control-pad);
+   font-size:var(--pf-control-font);
+ }
+ #pay:is(.slipMode,:not(.slipMode)) select,#personal .pfHeader select{padding-inline-end:29px}
+ #pay:is(.slipMode,:not(.slipMode)) .nav button,#personal .nav button{min-block-size:var(--pf-control-size);padding-inline:var(--pf-control-pad)}
+ #pay textarea,#personal textarea,#modal textarea{box-sizing:border-box;min-height:110px;max-width:100%;min-width:0;border-radius:var(--pf-rect-radius);padding:var(--pf-control-pad);font-size:var(--pf-control-font);line-height:1.45}
+ #pay input::file-selector-button,#personal input::file-selector-button,#modal input::file-selector-button{font:inherit;min-height:26px;border-radius:var(--pf-rect-radius);margin-inline-end:8px}
+ #pay input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),#personal input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),#modal input:not([type=checkbox],[type=radio],[type=range],[type=hidden]){min-inline-size:0}
+ #pay label,#personal label,#modal label{min-inline-size:0;max-inline-size:100%}
+ #pay .fields label,#pay .classic-form label,#personal .pfForm .field,#modal .fields label{display:flex;flex-direction:column;gap:5px;justify-content:flex-end;min-inline-size:0;overflow-wrap:anywhere}
+ #pay .fields label:has(input[type=checkbox]),#modal .fields label:has(input[type=checkbox]){flex-direction:row;align-items:center;justify-content:flex-start;align-self:center}
+ #pay .fields label>input:not([type=checkbox]),#pay .classic-form label>input,#modal .fields label>input:not([type=checkbox]){inline-size:100%;margin:0}
+ #pay .workspace-header .row,#personal .pfHeader .row,#pay .toolbar,#modal .row{gap:var(--pf-rect-gap);flex-wrap:wrap}
+ #pay .workspace-header .workspace-actions{justify-content:flex-end}
+ #pay .workspace-header .workspace-actions select{inline-size:auto;max-inline-size:min(100%,19rem)}
+ #pay .workspace-shortcut .slip-header-button,#pay.slipMode .workspace-header button,#personal .pfHeader button{min-block-size:var(--pf-control-size);padding-inline:var(--pf-control-pad);font-size:var(--pf-control-font);border-radius:var(--pf-rect-radius)}
+ #pay .nav button,#personal .nav button{justify-content:flex-start;text-align:start;border-radius:var(--pf-rect-radius)}
+ #pay .glass:not(aside),#personal .glass:not(aside),#pay .frRail,#personal .frRail,#pay .frFields>div,.frFold,#modal{border-radius:var(--pf-rect-radius)}
+ #pay .toolbar:has(#mxLevelSelect){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));align-items:end}
+ #pay .toolbar:has(#mxLevelSelect)>label{display:grid;align-self:end;gap:5px}
+ #pay .toolbar:has(#mxLevelSelect)>label:has(input[type=checkbox]){display:flex;align-items:center;min-block-size:var(--pf-control-size);gap:6px}
+ #pay .toolbar:has(#mxLevelSelect)>label>input:not([type=checkbox]),#pay .toolbar:has(#mxLevelSelect)>label>select{inline-size:100%}
+ #pay .mxScroll button{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+ #pay .scroll,#personal .scroll,#modal .scroll{min-inline-size:0;max-inline-size:100%;overflow-x:auto}
+ #personal .pfForm .field .row{display:flex;flex-wrap:nowrap;align-items:stretch;overflow:visible;min-inline-size:0;border-radius:var(--pf-rect-radius)}
+ #personal .pfForm .field .row>*{font-size:var(--pf-control-font);block-size:auto;min-block-size:var(--pf-control-size);border-radius:0;min-inline-size:0}
+ #personal .pfForm .field .row>input{flex:1 1 0;inline-size:0;border-start-start-radius:var(--pf-rect-radius);border-end-start-radius:var(--pf-rect-radius)}
+ #personal .pfForm .field .row>select{flex:0 0 7rem;inline-size:7rem;max-inline-size:48%;min-inline-size:0;border-inline-start:1px solid var(--line);border-start-end-radius:var(--pf-rect-radius);border-end-end-radius:var(--pf-rect-radius)}
+ #personal .pfForm .field .row:has(select)>input:focus-visible,#personal .pfForm .field .row>select:focus-visible{outline-offset:-2px}
+ @media(max-width:740px){
+  :root{--pf-control-size:44px;--pf-rect-gap:8px}
+  #pay .workspace-header .workspace-actions{justify-content:flex-start}
+  #pay .workspace-heading,#personal .pfHeader>div{min-inline-size:0;max-inline-size:100%}
+  #pay .nav button,#personal .nav button{white-space:nowrap}
+  #pay .slipGrid .classic-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}
+  #personal .pfForm .field .row>select{flex-basis:7rem}
+ }
+ @media(max-width:380px){
+  #pay .toolbar:has(#mxLevelSelect){grid-template-columns:minmax(0,1fr)}
+  #pay .workspace-header .workspace-actions{inline-size:100%}
+ }
+}
+
+
+
+@media screen{
+ #pay .pfSidebarToggle,#personal .pfSidebarToggle{inline-size:var(--pf-control-size,40px);min-inline-size:var(--pf-control-size,40px);padding:0;align-self:start;flex:none}
+ #pay .pfSidebarToggle svg,#personal .pfSidebarToggle svg{width:20px;height:20px}
+ #pay .nav .pfRailSwitch,#personal .nav .pfRailSwitch,#pay .pfSidebarClose,#personal .pfSidebarClose,#pay .pfDrawerOverlay,#personal .pfDrawerOverlay{display:none}
+ #pay .workspace-header .pfSidebarLaunch,#personal .pfHeader .pfSidebarLaunch{align-self:center}
+ #personal .pfHeader>.pfSidebarLaunch+div{flex:1 1 180px}
+ @media(min-width:1121px){
+  #pay.shell.pfRailCollapsed,#pay.shell.slipMode.pfRailCollapsed,#personal.shell.pfRailCollapsed{grid-template-columns:58px minmax(0,1fr);gap:12px}
+  #pay.pfRailCollapsed>aside,#personal.pfRailCollapsed>aside{padding:8px;gap:8px;align-items:stretch;overflow-x:visible}
+  #pay.pfRailCollapsed>aside .brand,#personal.pfRailCollapsed>aside .brand{padding-inline:4px}
+  #pay.pfRailCollapsed>aside .brand>div,#personal.pfRailCollapsed>aside .brand>div,
+  #pay.pfRailCollapsed>aside .tail,#personal.pfRailCollapsed>aside .tail,
+  #pay.pfRailCollapsed>aside>.returnCA,#pay.pfRailCollapsed>aside>button:not(.pfSidebarToggle){display:none}
+  #pay.pfRailCollapsed .nav,#personal.pfRailCollapsed .nav{display:flex;flex-direction:column;gap:5px;overflow:visible}
+  #pay.pfRailCollapsed .nav button,#personal.pfRailCollapsed .nav button{font-size:0;line-height:0;gap:0;inline-size:40px;min-inline-size:40px;padding:0;justify-content:center;white-space:nowrap;position:relative}
+  #pay.pfRailCollapsed .nav .pfRailSwitch,#personal.pfRailCollapsed .nav .pfRailSwitch{display:inline-flex}
+  #pay.pfRailCollapsed .nav button svg,#personal.pfRailCollapsed .nav button svg{width:19px;height:19px;margin:0;flex:none}
+  #pay.pfRailCollapsed .nav button:is(:hover,:focus-visible)::after,#personal.pfRailCollapsed .nav button:is(:hover,:focus-visible)::after{content:attr(data-rail-name);position:fixed;z-index:40;inset-inline-start:75px;transform:translateY(1px);color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:var(--pf-rect-radius);padding:7px 9px;font-size:.8rem;line-height:1.3;pointer-events:none;white-space:nowrap}
+ }
+ @media(max-width:1120px){
+  #pay.shell,#personal.shell,#pay.shell.slipMode{display:grid;grid-template-columns:minmax(0,1fr)}
+  #pay>aside,#pay.slipMode>aside,#personal>aside{display:none!important}
+  #pay.pfDrawerOpen>aside,#personal.pfDrawerOpen>aside{display:flex!important;position:fixed;inset:0 auto 0 0;inline-size:min(84vw,300px);height:100dvh;min-height:0;max-height:100dvh;overflow:auto;z-index:42;flex-direction:column;align-items:stretch;background:var(--solid,var(--bg));border:1px solid var(--line);padding:12px;border-radius:0;overscroll-behavior:contain;box-shadow:0 0 30px #0003}
+  #pay.pfDrawerOpen>aside .nav,#personal.pfDrawerOpen>aside .nav{order:0;display:flex;flex-direction:column;flex-wrap:nowrap;overflow:visible;min-width:0;gap:5px}
+  #pay.pfDrawerOpen>aside .nav button,#personal.pfDrawerOpen>aside .nav button{white-space:normal;word-break:normal}
+  #pay.pfDrawerOpen>aside .tail,#personal.pfDrawerOpen>aside .tail{order:0;position:static;display:grid;margin-top:auto;width:100%}
+  #pay.pfDrawerOpen>aside .tail .langPair{position:static}
+  #pay.pfDrawerOpen .pfSidebarClose,#personal.pfDrawerOpen .pfSidebarClose{display:inline-flex}
+  #pay.pfDrawerOpen .pfDrawerOverlay,#personal.pfDrawerOpen .pfDrawerOverlay{position:fixed;display:block;z-index:41;inset:0;inline-size:100vw;max-inline-size:none;block-size:100dvh;padding:0;border:0;border-radius:0;background:#10182065}
+ }
+}
+
+
