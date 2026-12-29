@@ -1241,3 +1241,16 @@ body{background:var(--bg);background-attachment:scroll}
     #pay .nav button.on,#personal .nav button.on { background: Highlight; color: HighlightText; }
   }
 }
+
+/* First-class Excel workspace entry; distinct from the native Payroll register. */
+@media screen {
+  #pay .nav button.pfExcelPayroll,#personal .nav button.pfExcelPayroll {
+    background:var(--wash); color:var(--active); border-color:var(--line); font-weight:700;
+  }
+  #pay .nav button.pfExcelPayroll:hover,#personal .nav button.pfExcelPayroll:hover {
+    color:var(--active); border-color:var(--active); background:var(--solid);
+  }
+  #personal button.quickLink.pfExcelTile { border-color:var(--active); background:var(--wash); }
+  #personal button.quickLink.pfExcelTile strong { color:var(--active); }
+  #personal button.quickLink.pfExcelTile:hover { background:var(--solid); }
+}
