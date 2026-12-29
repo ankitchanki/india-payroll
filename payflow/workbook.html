@@ -1,0 +1,310 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Excel workbook & HTML export · PayFlow</title><style>
+:root{color-scheme:light;--t:#0b1530;--a:#007aff;--g:rgba(255,255,255,.52);--e:rgba(255,255,255,.8);--l:rgba(60,60,67,.14);--w1:#8ec5ff;--w2:#ffb3d1;--w3:#b9f0d0;--b:#eef2fb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--t:#f2f4fa;--a:#0a84ff;--g:rgba(36,40,56,.55);--e:rgba(255,255,255,.18);--l:rgba(235,235,245,.13);--w1:#123f7a;--w2:#5b2151;--w3:#0f4d49;--b:#05070d}}
+body{margin:0;min-height:100vh;font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;color:var(--t);background:radial-gradient(circle at 10% 5%,var(--w1),transparent 45%),radial-gradient(circle at 92% 25%,var(--w2),transparent 42%),radial-gradient(circle at 45% 95%,var(--w3),transparent 50%),var(--b) fixed;background-attachment:fixed}
+header{padding:calc(20px + env(safe-area-inset-top)) 20px 8px}h1{margin:0 0 4px;font-size:28px;letter-spacing:-.02em}small{opacity:.7}main{padding:4px 14px 40px}
+nav,.w,.k div{background:var(--g);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--l);box-shadow:inset 0 1px 1px var(--e),inset 0 -1px 1px var(--e),0 10px 30px rgba(20,30,80,.12)}
+nav{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:5;display:flex;gap:4px;overflow-x:auto;margin:6px 14px 14px;padding:6px;border-radius:999px;scrollbar-width:none}
+button,input,select{font:inherit;color:var(--t);background:var(--g);border:1px solid var(--l);border-radius:12px;padding:7px 11px;box-shadow:inset 0 1px 1px var(--e)}
+button{cursor:pointer;border-radius:999px;padding:8px 16px;white-space:nowrap;transition:transform .15s}button:active{transform:scale(.95)}
+nav button{border-color:transparent;background:none;box-shadow:none}
+nav button.on{background:var(--a);color:#fff;font-weight:600;box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 4px 14px rgba(0,122,255,.4)}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.w{overflow-x:auto;border-radius:24px;margin:14px 0;padding:4px 10px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--l);padding:10px;text-align:left}tr:last-child td{border-bottom:0}th{font-size:13px;font-weight:600;opacity:.65}td.n{text-align:right}.po{display:none}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.k div{border-radius:26px;padding:16px 18px}.k b{display:block;margin-top:6px;font-size:24px;color:var(--a)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions label,.actions input,.actions select{max-width:100%;box-sizing:border-box}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+@page{size:A4 portrait;margin:12mm}
+@page wide{size:A4 landscape;margin:10mm}
+@media print{
+  :root{color-scheme:light;--t:#000;--l:#999;--g:#fff;--b:#fff;--a:#000}
+  body{background:#fff;min-height:0;font-size:10pt;overflow-wrap:anywhere}
+  body.wide{page:wide}
+  nav,button,.noprint,main input,main select,body.slips header,body.slips h2.po,
+  tr>:last-child:has(button[data-del]),table:has(button[data-del]) th:last-child{display:none!important}
+  .po{display:block}
+  header,main{padding:0}
+  h1{font-size:16pt}
+  .w,.k div{box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+  .k{grid-template-columns:repeat(3,1fr);margin-top:5mm}
+  .k div{padding:3mm}.k b{font-size:12pt}
+  .w{overflow:visible;padding:0;border:0;margin:4mm 0}
+  table{white-space:normal;font-size:10pt}
+  td,th,tr:last-child td{padding:2mm;border:1px solid #999}
+  th{font-size:inherit;opacity:1}
+  tr,section{break-inside:avoid}
+  section+section{break-before:page}
+  section h3{font-size:14pt;line-height:1.5}
+  section table{table-layout:fixed}
+  section td,section th{padding:2.6mm 2mm}
+  .wide table{font-size:7pt}
+  .wide td,.wide th{padding:1mm .5mm}
+  .wide td.n{white-space:nowrap}
+  .employees table{font-size:6.5pt}
+  .employees td,.employees th{padding:1mm .35mm}
+}
+
+:root[data-theme=light]{color-scheme:light;--t:#0b1530;--a:#007aff;--g:rgba(255,255,255,.52);--e:rgba(255,255,255,.8);--l:rgba(60,60,67,.14);--w1:#8ec5ff;--w2:#ffb3d1;--w3:#b9f0d0;--b:#eef2fb}
+:root[data-theme=dark]{color-scheme:dark;--t:#f2f4fa;--a:#0a84ff;--g:rgba(36,40,56,.55);--e:rgba(255,255,255,.18);--l:rgba(235,235,245,.13);--w1:#123f7a;--w2:#5b2151;--w3:#0f4d49;--b:#05070d}
+.workbook-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px 0;font-size:14px}.workbook-banner a{color:var(--a);font-weight:650;text-underline-offset:3px}.workbook-note{margin:4px 20px 12px;font-size:13px;line-height:1.5;max-width:85ch}.workbook-warning{display:block;font-weight:650}
+@media print{:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--t:#000;--l:#999;--g:#fff;--b:#fff;--a:#000}}
+</style></head><body><div id="site-navigation" class="workbook-banner noprint"><a href="/payroll.html" target="_blank" rel="noopener noreferrer">← Open PayFlow register</a><span>Excel workbook viewer</span></div><div class="workbook-note noprint"><span class="workbook-warning">Session only · Workbook data stays on this device.</span> Choose Excel in Settings. Export HTML or Backup before closing/reloading. This separate workbook view supports the Payroll Pro v4 multi-sheet layout and recalculates derived amounts; it does not alter PayFlow register or personal tax data. Verify actual payroll/TDS before using any calculated amount.</div><header><h1></h1><small></small></header><nav></nav><main></main><script id="payroll-app-state" type="application/json">{"key":"pp4:df90ea027b224a32aea3dd50385ed7d4","data":{"cfg":{"org":"Payroll Pro","addr":"Import a Payroll Pro Excel workbook in Settings","month":"December","year":2026,"fy":"2026-27","std":30,"da":0,"hra":0,"nps":0,"er":0,"sdn":0,"sdo":0,"auto":"No","prep":"","chk":"","appr":""},"head":["Emp ID","Employee Name","Designation","Department","Pay Level (7CPC)","Pay Cell (1–20)","Basic","DA App.","HRA App.","Medical Allow. (₹)","Vehicle Allow. (₹)","Other Allow. (₹)","Pension Scheme","GPF Ded. (₹)","Prof. Tax (₹)","GIS / Ins. (₹)","HBA Rec. (₹)","Festival Adv. (₹)","Manual TDS (₹)","Other Ded. (₹)","Tax Regime","Bank Name","Account Number","IFSC Code","PRAN / GPF No.","PAN Number","Status"],"emp":[],"days":[],"arr":[],"matrix":{"Level-1":[18000,18500,19100,19700,20300,20900,21500,22100,22800,23500,24200,24900,25600,26400,27200,28000,28800,29700,30600,31500],"Level-2":[19900,20500,21100,21700,22400,23100,23800,24500,25200,26000,26800,27600,28400,29300,30200,31100,32000,33000,34000,35000],"Level-3":[21700,22400,23100,23800,24500,25200,26000,26800,27600,28400,29300,30200,31100,32000,33000,34000,35000,36100,37200,38300],"Level-4":[25500,26300,27100,27900,28700,29600,30500,31400,32300,33300,34300,35300,36400,37500,38600,39800,41000,42200,43500,44800],"Level-5":[29200,30100,31000,31900,32900,33900,34900,35900,37000,38100,39200,40400,41600,42800,44100,45400,46800,48200,49600,51100],"Level-6":[35400,36500,37600,38700,39900,41100,42300,43600,44900,46200,47600,49000,50500,52000,53600,55200,56900,58600,60400,62200],"Level-7":[44900,46200,47600,49000,50500,52000,53600,55200,56900,58600,60400,62200,64100,66000,68000,70000,72100,74300,76500,78800],"Level-8":[47600,49000,50500,52000,53600,55200,56900,58600,60400,62200,64100,66000,68000,70000,72100,74300,76500,78800,81200,83600],"Level-9":[53100,54700,56300,58000,59700,61500,63300,65200,67200,69200,71300,73400,75600,77900,80200,82600,85100,87700,90300,93000],"Level-10":[56100,57800,59500,61300,63100,65000,67000,69000,71100,73200,75400,77700,80000,82400,84900,87400,90000,92700,95500,98400],"Level-11":[67700,69700,71800,74000,76200,78500,80900,83300,85800,88400,91100,93800,96600,99500,102500,105600,108800,112100,115500,119000],"Level-12":[78800,81200,83600,86100,88700,91400,94100,96900,99800,102800,105900,109100,112400,115800,119300,122900,126600,130400,134300,138300],"Level-13":[123100,126800,130600,134500,138500,142700,147000,151400,155900,160600,165400,170400,175500,180800,186200,191800,197600,203500,209600,215900],"Level-13A":[131400,135300,139400,143600,147900,152300,156900,161600,166400,171400,176500,181800,187300,192900,198700,204700,210800,217100,223600,230300],"Level-14":[144200,148500,153000,157600,162300,167200,172200,177400,182700,188200,193800,199600,205600,211800,218200,224700,231400,238300,245400,252800]},"x":{},"extra":0}}</script>
+<script>
+// Only plain, bounded app state is allowed to reach the rendered payroll views.
+function validatePayrollState(o){
+  if(!o||typeof o!=='object'||Array.isArray(o)||!o.cfg||!o.matrix||!Array.isArray(o.emp)||!Array.isArray(o.days)||!Array.isArray(o.arr)||o.emp.length>100||o.arr.length>50||o.days.length!==o.emp.length)throw Error('Invalid payroll backup structure.');
+  const str=(v,limit=500)=>{if(v==null)return '';if(!['string','number'].includes(typeof v))throw Error('Invalid payroll text field.');const t=String(v);if(t.length>limit)throw Error('Payroll text field is too long.');return t;};
+  const num=(v,max=1e12)=>{if(v==null||v==='')return 0;if(!['string','number'].includes(typeof v))throw Error('Invalid payroll amount.');const n=Number(v);if(!Number.isFinite(n)||n<0||n>max)throw Error('Invalid payroll amount.');return n;};
+  const pick=(v,options)=>{const t=str(v);if(!options.includes(t))throw Error('Invalid payroll selection.');return t;};
+  const config={};for(const k of ['org','addr','month','fy','prep','chk','appr'])config[k]=str(o.cfg[k]);
+  config.year=num(o.cfg.year,2200);config.std=num(o.cfg.std,31);if(!Number.isInteger(config.year)||config.year<1900||!Number.isInteger(config.std)||config.std<1)throw Error('Invalid payroll settings.');
+  config.month=pick(config.month,'January February March April May June July August September October November December'.split(' '));config.auto=pick(o.cfg.auto,['Yes','No']);
+  for(const k of ['da','hra','nps','er'])config[k]=num(o.cfg[k],1);for(const k of ['sdn','sdo'])config[k]=num(o.cfg[k]);
+  const levels=Array.from({length:15},(_,i)=>'Level-'+(i<13?i+1:i===13?'13A':14)),matrix={};if(Object.keys(o.matrix).length!==levels.length)throw Error('Invalid payroll pay matrix.');
+  for(const k of levels){const a=o.matrix[k];if(!Array.isArray(a)||a.length!==20)throw Error('Invalid payroll pay matrix.');matrix[k]=a.map(v=>{const n=num(v);if(n<=0)throw Error('Invalid payroll pay matrix.');return n})}
+  const emp=[],ids=new Set();for(const r of o.emp){if(!Array.isArray(r)||r.length!==27)throw Error('Invalid employee row.');const row=r.map(v=>str(v));const id=row[0];if(!id.trim()||['__proto__','constructor','prototype'].includes(id)||ids.has(id))throw Error('Invalid or duplicate employee ID.');ids.add(id);
+    row[4]=pick(row[4],levels);row[5]=num(r[5],20);if(!Number.isInteger(row[5])||row[5]<1)throw Error('Invalid pay cell.');row[6]=matrix[row[4]][row[5]-1];for(const j of [9,10,11,13,14,15,16,17,18,19])row[j]=num(r[j]);for(const j of [7,8])row[j]=pick(row[j],['Yes','No']);row[12]=pick(row[12],['NPS','GPF','None']);row[20]=pick(row[20],['New','Old']);row[26]=pick(row[26],['Active','On Leave','Inactive']);emp.push(row);}
+  const days=o.days.map(v=>v==null||v===''?null:num(v,31));
+  const arr=o.arr.map(r=>{if(!Array.isArray(r)||r.length!==7)throw Error('Invalid arrear row.');const id=str(r[0]);if(id&&!ids.has(id))throw Error('Unknown arrear employee ID.');return [id,str(r[1]),str(r[2]),num(r[3]),num(r[4]),num(r[5]),pick(r[6],['Yes','No'])]});
+  const x=Object.create(null);if(o.x!=null){if(typeof o.x!=='object'||Array.isArray(o.x))throw Error('Invalid tax savings.');for(const [id,v] of Object.entries(o.x)){if(!ids.has(id))throw Error('Unknown tax savings employee ID.');x[id]=num(v);}}else if(ids.has('EMP004')&&o.extra!=null)x.EMP004=num(o.extra);
+  // Fixed labels; never accept untrusted HTML as a data-driven header.
+  const head=['Emp ID','Employee Name','Designation','Department','Pay Level (7CPC)','Pay Cell (1–20)','Basic','DA App.','HRA App.','Medical Allow. (₹)','Vehicle Allow. (₹)','Other Allow. (₹)','Pension Scheme','GPF Ded. (₹)','Prof. Tax (₹)','GIS / Ins. (₹)','HBA Rec. (₹)','Festival Adv. (₹)','Manual TDS (₹)','Other Ded. (₹)','Tax Regime','Bank Name','Account Number','IFSC Code','PRAN / GPF No.','PAN Number','Status'];
+  return {cfg:config,head,emp,days,arr,matrix,x,extra:0};
+}
+
+const STATE=JSON.parse(document.getElementById('payroll-app-state').textContent);
+let ORIG=validatePayrollState(STATE.data),D=structuredClone(ORIG);
+try{const theme=localStorage.getItem('pf-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme}catch{}
+if(location.protocol==='file:')document.getElementById('site-navigation')?.remove();
+const fix=()=>{if(!D.x){D.x={EMP004:ORIG.extra};D.days=D.days.map(d=>d==ORIG.cfg.std?null:d)}};fix();
+const $=s=>document.querySelector(s),R=Math.round,S=a=>a.reduce((x,y)=>x+(+y||0),0),esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),m=v=>'₹'+R(v).toLocaleString('en-IN');
+const slab=(x,l)=>S(l.map(([a,b,r])=>R(Math.max(0,Math.min(x,b)-a)*r)));
+const NEW=[[4e5,8e5,.05],[8e5,12e5,.1],[12e5,16e5,.15],[16e5,2e6,.2],[2e6,24e5,.25],[24e5,1e12,.3]],OLD=[[25e4,5e5,.05],[5e5,1e6,.2],[1e6,1e12,.3]];
+const basic=e=>D.matrix[e[4]]?.[e[5]-1]||0;
+function calc(e,i){const c=D.cfg,on=e[26]=='Active',v=x=>on?Math.max(0,+x||0):0,extra=+D.x[e[0]]||0,std=+c.std||30,days=Math.min(std,Math.max(0,+(D.days[i]??std)));
+const b=v(R(basic(e)*days/std)),da=e[7]=='Yes'?R(b*c.da):0,hra=e[8]=='Yes'?R(b*c.hra):0,med=v(e[9]),veh=v(e[10]),oth=v(e[11]);
+const arr=v(S(D.arr.filter(a=>a[0]==e[0]&&a[6]=='Yes').map(a=>R(a[3]*Math.max(0,a[5]-a[4])))));
+const gross=S([b,da,hra,med,veh,oth,arr]),nps=on&&e[12]=='NPS',emp=nps?R((b+da)*c.nps):0,er=nps?R((b+da)*c.er):0;
+const gpf=e[12]=='GPF'?v(e[13]):0,pt=v(e[14]),gis=v(e[15]),hbar=v(e[16]),fest=v(e[17]),od=v(e[19]);
+const fb=v(basic(e)),fda=e[7]=='Yes'?R(fb*c.da):0,full=fb+fda+(e[8]=='Yes'?R(fb*c.hra):0)+med+veh+oth,fnps=nps?R((fb+fda)*c.nps):0,annual=full*12-(full-(gross-arr))+arr,tn=Math.max(0,annual-c.sdn),to=Math.max(0,annual-c.sdo-pt*12-Math.min(150000,(fnps+gpf+gis)*12+extra));
+const taxN=R((tn<=12e5?0:Math.min(slab(tn,NEW),tn-12e5))*1.04),taxO=R((to<=5e5?0:slab(to,OLD))*1.04);
+const tax=on?(e[20]=='Old'?taxO:taxN):0,tds=c.auto=='Yes'?R(tax/12):v(e[18]);
+const ded=S([emp,gpf,pt,gis,hbar,fest,tds,od]);
+return{b,da,hra,med,veh,oth,arr,gross,emp,gpf,pt,gis,hbar,fest,tds,od,ded,net:gross-ded,er,annual,tn,to,taxN,taxO}}
+const tbl=(h,rows)=>`<div class="w"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>typeof x=='number'?`<td class="n">${x.toLocaleString('en-IN')}</td>`:`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const inp=(p,v,opt)=>opt?`<select data-p="${p}">${opt.map(o=>`<option${o==v?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-p="${p}" size="${Math.max(8,String(v??'').length+2)}" value="${esc(v)}">`;
+let tab=D.emp.length?'Dashboard':'Settings',id=D.emp[0]?.[0]??'',q='',last='',sim={l:'Level-10',c:7,o:2500,da:'Yes',hra:'Yes',s:'NPS',r:'New'};
+const who=()=>D.emp.find(e=>e[0]==id)||D.emp[0]||[];
+const pick=()=>`<h2 class="po">${esc(who()[1])} (${esc(who()[0])}), ${esc(who()[2])}</h2><p class="noprint">Employee: <select id="who">${D.emp.map(e=>`<option value="${esc(e[0])}"${e[0]==id?' selected':''}>${esc(e[0]+' – '+e[1])}</option>`).join('')}</select></p>`;
+const act=()=>D.emp.map((e,i)=>({e,c:calc(e,i),i})).filter(x=>x.e[26]=='Active');
+const opts={3:[...new Set(['Administration','Examination & Confidential','Teaching & Academic','Accounts & Finance','Library & IT','Technical & Support',...D.emp.map(e=>e[3])])],5:Array.from({length:20},(_,i)=>i+1),4:Object.keys(D.matrix),7:['Yes','No'],8:['Yes','No'],12:['NPS','GPF','None'],20:['New','Old'],26:['Active','On Leave','Inactive']};
+const V={
+Dashboard(){if(!D.emp.length)return '<section><h2>Open a payroll workbook</h2><p>Select Settings → Choose Excel file. Your workbook stays in your browser; the app reads it locally and recalculates the payroll.</p></section>';const a=act(),t=k=>S(a.map(x=>x.c[k]));const dep=[...new Set(a.map(x=>x.e[3]))];
+const neg=a.filter(x=>x.c.net<0).map(x=>esc(x.e[1]));return(neg.length?`<p><b>⚠ Net pay is below zero: ${neg.join(', ')}</b></p>`:'')+`<div class="k">${[['Active staff',a.length],['Gross pay',m(t('gross'))],['Deductions',m(t('ded'))],['Net payable',m(t('net'))],['Employer NPS',m(t('er'))]].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div>`+tbl(['Department','Staff','Gross','Deductions','Net','Employer NPS'],dep.map(d=>{const g=a.filter(x=>x.e[3]==d),s=k=>S(g.map(x=>x.c[k]));return[esc(d),g.length,s('gross'),s('ded'),s('net'),s('er')]}))},
+Employees(){return`<p class="noprint"><button id="add">+ Add employee</button></p>`+tbl([...D.head.map(esc),''],D.emp.map((e,i)=>[...D.head.map((_,j)=>j==6?basic(e):inp(`emp.${i}.${j}`,e[j],opts[j])),`<button data-del="emp.${i}">Delete</button>`]))},
+Register(){const k='b da hra med veh oth arr gross emp gpf pt gis hbar fest tds od ded net'.split(' '),a=act();
+return tbl(['ID','Name','Paid days','Basic','DA','HRA','Medical','Vehicle','Other','Arrear','Gross','NPS','GPF','Prof. tax','GIS','HBA','Festival','TDS','Other ded.','Total ded.','Net'],[...a.map(x=>[esc(x.e[0]),esc(x.e[1]),inp(`days.${x.i}`,D.days[x.i]??D.cfg.std),...k.map(n=>x.c[n])]),['','<b>Total</b>','',...k.map(n=>S(a.map(x=>x.c[n])))]])+`<p>Prepared by: ${esc(D.cfg.prep)} · Checked by: ${esc(D.cfg.chk)} · Approved by: ${esc(D.cfg.appr)}</p>`},
+Payslip(){if(!D.emp.length)return '<p>Import a payroll workbook in Settings first.</p>';return pick()+'<p class="noprint"><button id="all">Print all active payslips</button></p>'+slip(Math.max(0,D.emp.findIndex(e=>e[0]==id)))},
+'Tax / Form-16'(){if(!D.emp.length)return '<p>Import a payroll workbook in Settings first.</p>';const i=Math.max(0,D.emp.findIndex(e=>e[0]==id)),c=calc(D.emp[i],i),d=c.taxO-c.taxN;
+return pick()+`<p>Extra 80C/80D (old regime): <input id="ex" type="number" min="0" value="${esc(D.x[D.emp[i][0]]||0)}"></p>`+tbl(['FY '+esc(D.cfg.fy),'New regime','Old regime'],[['Projected annual gross',c.annual,c.annual],['Taxable income',c.tn,c.to],['Annual tax incl. 4% cess',c.taxN,c.taxO],['Monthly TDS',R(c.taxN/12),R(c.taxO/12)]])+`<p><b>${d==0?'Both regimes give the same tax.':(d>0?'New':'Old')+' regime saves '+m(Math.abs(d))+' a year.'}</b></p><p>Estimate for TDS planning; final liability depends on actual investment proofs.</p>`},
+Arrears(){return`<p><button id="arr">+ Add arrear</button></p>`+tbl(['Emp ID','Type','Period','Months','Old monthly','New monthly','Include?','Total',''],D.arr.map((a,i)=>[...[0,1,2,3,4,5,6].map(j=>inp(`arr.${i}.${j}`,a[j],j==0?['',...D.emp.map(e=>e[0])]:j==6?['Yes','No']:0)),R(a[3]*Math.max(0,a[5]-a[4])),`<button data-del="arr.${i}">Delete</button>`]))},
+'Bank / NPS'(){return tbl(['ID','Name','Bank','Account','IFSC','Net payable','Scheme','PRAN / GPF','Emp. NPS','Employer NPS','Total NPS','GPF','HBA + Festival'],act().map(({e,c})=>[...[0,1,21,22,23].map(j=>esc(e[j])),c.net,esc(e[12]),esc(e[24]),c.emp,c.er,c.emp+c.er,c.gpf,c.hbar+c.fest]))},
+'7CPC Matrix'(){const L=Object.keys(D.matrix);return tbl(['Cell',...L.map(esc)],D.matrix[L[0]].map((_,i)=>[i+1,...L.map(l=>typeof D.matrix[l][i]=='number'?D.matrix[l][i]:esc(D.matrix[l][i]??''))]))},
+Settings(){const n={org:'Organisation',addr:'Address',month:'Month',year:'Year',fy:'Financial year',std:'Days in month',da:'DA rate (0.58 = 58%)',hra:'HRA rate',nps:'Employee NPS rate',er:'Employer NPS rate',sdn:'New std. deduction',sdo:'Old std. deduction',auto:'Auto TDS',prep:'Prepared by',chk:'Checked by',appr:'Approved by'};return tbl(['Setting','Value'],Object.keys(n).map(k=>[n[k],inp('cfg.'+k,D.cfg[k],k=='auto'?['Yes','No']:k=='month'?'January February March April May June July August September October November December'.split(' '):0)]))+'<button id="reset">Reset to original data</button><button id="clearPayroll">Clear open workbook</button><p class="noprint">Clearing removes the open workbook from this session, not downloaded Excel or HTML files. Filled HTML copies still contain their embedded data.</p>'}};
+const ones='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),tens=',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+const words=n=>{if(n<0)return'minus '+words(-n);if(n<20)return ones[n];if(n<100)return tens[n/10|0]+(n%10?' '+ones[n%10]:'');const[d,w]=[[1e7,'crore'],[1e5,'lakh'],[1e3,'thousand'],[100,'hundred']].find(x=>n>=x[0]);return words(n/d|0)+' '+w+(n%d?' '+words(n%d):'')};
+const slip=i=>{const e=D.emp[i],c=calc(e,i),E=[['Basic','b'],['DA','da'],['HRA','hra'],['Medical','med'],['Vehicle','veh'],['Other allowance','oth'],['Arrear','arr']],G=[['NPS','emp'],['GPF','gpf'],['Prof. tax','pt'],['GIS / Insurance','gis'],['HBA recovery','hbar'],['Festival advance','fest'],['Income tax (TDS)','tds'],['Other','od']];
+return`<section><h3>${esc(D.cfg.org)}<br>Salary slip, ${esc(D.cfg.month+' '+D.cfg.year)}: ${esc(e[1])}</h3>`+tbl(['Detail','','Detail',''],[['ID',esc(e[0]),'Bank',esc(e[21])],['Name',esc(e[1]),'Account',esc(e[22])],['Designation',esc(e[2]),'IFSC',esc(e[23])],['Department',esc(e[3]),'PRAN / GPF',esc(e[24])],['Level / Cell',esc(e[4]+' / '+e[5]),'PAN',esc(e[25])]])+tbl(['Earnings','₹','Deductions','₹'],[...G.map((g,n)=>[E[n]?.[0]||'',E[n]?c[E[n][1]]:'',g[0],c[g[1]]]),['<b>Gross</b>',c.gross,'<b>Total deductions</b>',c.ded]])+`<h3>Net pay: ${m(c.net)}</h3><p>Rupees ${words(c.net)} only</p><p>Employer NPS (shown separately): ${m(c.er)}</p><p>${esc(D.cfg.prep)} &emsp;&emsp; ${esc(D.cfg.appr)}</p></section>`};
+V.Studio=()=>{const e=['~sim','','','',sim.l,sim.c,'',sim.da,sim.hra,sim.o,0,0,sim.s,0,0,0,0,0,0,0,sim.r];e[26]='Active';const c=calc(e,-1),sel=(k,o)=>`<select data-s="${k}">${o.map(x=>`<option${x==sim[k]?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+return tbl(['What-if input','Value'],[['Pay level',sel('l',opts[4])],['Pay cell',sel('c',opts[5])],['Other allowances',`<input data-s="o" type="number" value="${esc(sim.o)}">`],['DA',sel('da',opts[7])],['HRA',sel('hra',opts[8])],['Pension',sel('s',opts[12])],['Tax regime',sel('r',opts[20])]])+tbl(['Monthly result','₹'],[['Basic',c.b],['DA',c.da],['HRA',c.hra],['Gross',c.gross],['NPS',c.emp],['TDS',c.tds],['Net (before GPF and recoveries)',c.net]])};
+const filter=()=>document.querySelectorAll('main tr').forEach((r,i)=>{if(!r.querySelector('th'))r.hidden=!(r.textContent+[...r.querySelectorAll('input,select')].map(x=>x.value).join(' ')).toLowerCase().includes(q.toLowerCase())});
+let report='Settings',returnToSettings=null;
+function toolbar(){
+  const search=`<input id="q" placeholder="Search rows" value="${esc(q)}">`;
+  const printButton='<button onclick="window.print()">Print / PDF</button>';
+  if(tab==='Settings')return `<div class="noprint">
+    <p class="actions"><label>Choose Excel file <input type="file" id="excel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><span id="importStatus" role="status" aria-live="polite"></span></p>
+    <p class="actions"><label>Restore backup <input type="file" id="res" accept=".json"></label>
+    <button id="bak">Export Backup</button> <button id="html" title="Save a standalone editable HTML copy containing the current payroll data">Export HTML</button></p>
+    <p class="actions"><label>Report <select id="report">${Object.keys(V).map(name=>`<option${name===report?' selected':''}>${esc(name)}</option>`).join('')}</select></label>
+    <button id="csv">Export CSV</button><button id="printReport">Print / PDF</button></p>
+    <p>${search}</p></div>`;
+  return `<p class="noprint actions">${search}${['Payslip','Tax / Form-16'].includes(tab)?printButton:''}</p>`;
+}
+function draw(){const sx=last==tab?[...document.querySelectorAll('.w')].map(w=>w.scrollLeft):[],f=document.activeElement?.dataset?.p;last=tab;
+$('h1').textContent=D.cfg.org;$('small').textContent=`${D.cfg.addr} · ${D.cfg.month} ${D.cfg.year} · Workbook calculations (verify actual payroll)`;
+$('nav').innerHTML=Object.keys(V).map(k=>`<button class="${k==tab?'on':''}">${k}</button>`).join('');
+$('main').innerHTML=toolbar()+V[tab]();
+document.querySelectorAll('.w').forEach((w,i)=>w.scrollLeft=sx[i]||0);if(f)$(`[data-p="${f}"]`)?.focus({preventScroll:true});if(q)filter()}
+const save=()=>setTimeout(draw);
+const dl=(n,s,t)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([s],{type:t}));a.href=url;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};
+// Each imported workbook and exported snapshot has its own local-only save slot.
+function newStorageKey(){
+  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+  return 'pp4:'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+function payrollStateJson(value){
+  return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+}
+function exportPayrollHTML(){
+  // Capture current editable state; do not export live DOM, file paths, or storage.
+  document.activeElement?.blur();
+  const snapshot=document.documentElement.cloneNode(true);
+  if(snapshot.querySelector('script[src],link[rel="stylesheet"]')){
+    alert('The app depends on external code. Offline HTML export is unavailable.');return;
+  }
+  const state=snapshot.querySelector('#payroll-app-state');
+  if(!state)throw new Error('Missing payroll state');
+  const checked=validatePayrollState(D);state.textContent=payrollStateJson({key:newStorageKey(),data:checked});
+  snapshot.querySelector('#site-navigation')?.remove();
+  for(const tag of ['header','nav','main'])snapshot.querySelector(tag).replaceChildren();
+  snapshot.querySelector('body').classList.remove('wide','employees','slips');
+  const period=String(D.cfg.month||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,24);
+  const year=String(D.cfg.year||'').replace(/[^0-9]/g,'').slice(0,8);
+  dl(['payroll',period,year].filter(Boolean).join('-')+'.html','<!doctype html>\n'+snapshot.outerHTML,'text/html;charset=utf-8');
+}
+
+const csv=table=>'\ufeff'+[...table.rows].filter(r=>!r.hidden).map(r=>[...r.cells].map(td=>{const x=td.querySelector('input,select');let s=x?x.value:td.querySelector('button')?'':td.textContent;if(td.className=='n')s=s.replace(/,/g,'');if(/^\d{11,}$/.test(s))s=`="${s}"`;else if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
+addEventListener('beforeprint',()=>{
+  document.body.classList.toggle('wide',['Employees','Register','Bank / NPS','7CPC Matrix'].includes(tab));
+  document.body.classList.toggle('employees',tab==='Employees');
+  document.body.classList.toggle('slips',tab==='Payslip');
+  document.querySelectorAll('.printValue').forEach(el=>el.remove());
+  document.querySelectorAll('main input:not([type=file]),main select').forEach(el=>{
+    const value=document.createElement('span');
+    value.className='po printValue';
+    value.textContent=el.selectedOptions?.[0]?.textContent??el.value;
+    el.after(value);
+  });
+});
+addEventListener('afterprint',()=>{
+  document.body.classList.remove('wide','employees','slips');
+  if(returnToSettings){tab='Settings';q=returnToSettings.q;returnToSettings=null}
+  draw();
+});
+document.addEventListener('click',e=>{const t=e.target;if(t.closest('nav button')){tab=t.textContent;q='';draw()}
+if(t.id=='html'){if(!D.emp.length){alert('Import an Excel workbook before exporting payroll HTML.');return}if(!confirm('Export this unencrypted HTML with all payroll details, including account/PAN fields? Keep it private.'))return;try{exportPayrollHTML()}catch(e){alert(e.message||'HTML export failed. Check workbook values.')}}
+if(t.id=='csv'){
+  const source=document.createElement('div');
+  source.innerHTML=V[report]();
+  const tables=report==='Settings'?[document.querySelector('main table')]:[...source.querySelectorAll('table')];
+  dl(report.replace(/\W+/g,'-')+'.csv',tables.map(csv).join('\r\n\r\n').replace(/(?!^)\uFEFF/g,''),'text/csv');
+}
+if(t.id=='printReport'){
+  if(report!=='Settings'){returnToSettings={q};tab=report;q='';draw()}
+  window.print();
+}
+if(t.id=='bak'){if(!confirm('Export an unencrypted payroll backup? Keep it private.'))return;try{dl('payroll-backup.json',JSON.stringify(validatePayrollState(D)),'application/json')}catch(e){alert(e.message||'Check workbook values before exporting.')}}
+if(t.id=='all'){$('main').innerHTML=act().map(x=>slip(x.i)).join('');window.print()}
+if(t.id=='add'){const n=Array(27).fill('');Object.entries(opts).forEach(([j,o])=>n[j]=o[0]);n[0]='EMP'+String(Math.max(0,...D.emp.map(e=>+String(e[0]).replace(/\D/g,'')||0))+1).padStart(3,'0');D.emp.push(n);D.days[D.emp.length-1]=null;save()}
+if(t.id=='arr'){D.arr.push(['','DA Hike Arrear','',0,0,0,'Yes']);save()}
+if(t.id=='clearPayroll'){
+ if(!t.dataset.ok){t.dataset.ok=1;t.textContent='Click again to clear open workbook';return}
+ ++pendingPayrollImport;const empty={cfg:{org:'Payroll Pro',addr:'Choose an Excel workbook in Settings',month:'December',year:2026,fy:'2026-27',std:30,da:0,hra:0,nps:0,er:0,sdn:0,sdo:0,auto:'No',prep:'',chk:'',appr:''},head:ORIG.head,emp:[],days:[],arr:[],matrix:ORIG.matrix,x:{},extra:0};
+ ORIG=validatePayrollState(empty);D=structuredClone(ORIG);STATE.data=structuredClone(ORIG);document.getElementById('payroll-app-state').textContent=payrollStateJson(STATE);
+ refreshPayrollOptions();id='';q='';last='';draw();return}
+
+if(t.id=='reset'||t.dataset.del){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='Click again to confirm';return}
+if(t.id=='reset'){++pendingPayrollImport;D=structuredClone(ORIG);fix();refreshPayrollOptions();id=D.emp[0]?.[0]??''}else{const[a,i]=t.dataset.del.split('.');if(a=='arr')D.arr.splice(i,1);else if(D.emp.length>1){const k=D.emp[i][0];D.emp.splice(i,1);D.days.splice(i,1);delete D.x[k];D.arr=D.arr.filter(r=>r[0]!=k)}}save()}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;filter()}});
+// Payroll workbook v4 import: local-only OOXML, no external script or upload.
+const PAYROLL_XLSX_MAX = 15 * 1024 * 1024;
+async function payrollZip(file) {
+  if (!file || !/\.xlsx$/i.test(file.name) || file.size > PAYROLL_XLSX_MAX) throw Error('Choose an .xlsx workbook under 15 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer()), view = new DataView(bytes.buffer), u16 = i=>view.getUint16(i,true), u32 = i=>view.getUint32(i,true), decoder = new TextDecoder();
+  let end=bytes.length-22; for (;end>=Math.max(0,bytes.length-65557);end--) if(u32(end)===0x06054b50 && end+22+u16(end+20)===bytes.length) break;
+  if(end<0 || end<Math.max(0,bytes.length-65557)||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))throw Error('Unsupported or damaged Excel archive.');
+  const count=u16(end+10), offset=u32(end+16), length=u32(end+12), entries=new Map();
+  if(count>3000||offset+length>end)throw Error('Unsupported Excel archive.');
+  let p=offset;
+  for(let n=0;n<count;n++){
+    if(p+46>offset+length||u32(p)!==0x02014b50)throw Error('Damaged Excel archive.');
+    const flag=u16(p+8),method=u16(p+10),comp=u32(p+20),size=u32(p+24),nl=u16(p+28),el=u16(p+30),cl=u16(p+32),local=u32(p+42);
+    if(p+46+nl+el+cl>offset+length)throw Error('Damaged Excel archive.');
+    const name=decoder.decode(bytes.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+    if(entries.has(name))throw Error('Duplicate archive entry.'); entries.set(name,{flag,method,comp,size,local});
+  }
+  let total=0;
+  return async name=>{
+    const e=entries.get(name);if(!e)return null;
+    if(e.flag&1||![0,8].includes(e.method)||e.size>16*1024*1024||(total+=e.size)>48*1024*1024)throw Error('Excel archive exceeds safe extraction limits.');
+    const p=e.local;if(p+30>offset||u32(p)!==0x04034b50)throw Error('Damaged Excel archive.');
+    const start=p+30+u16(p+26)+u16(p+28); if(start+e.comp>offset)throw Error('Damaged Excel archive.');
+    const data=bytes.subarray(start,start+e.comp);if(e.method===0){if(data.length!==e.size)throw Error('Damaged Excel archive.');return decoder.decode(data);}
+    const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const chunks=[];let actual=0;while(true){const {done,value}=await reader.read();if(done)break;actual+=value.length;if(actual>e.size){await reader.cancel();throw Error('Damaged Excel archive.');}chunks.push(value);}
+    if(actual!==e.size)throw Error('Damaged Excel archive.');return decoder.decode(new Uint8Array(await new Blob(chunks).arrayBuffer()));
+  };
+}
+const pxAll=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
+const pxFirst=(node,name)=>pxAll(node,name)[0];
+function pxXML(text) {if(!text||/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('Unsupported or missing Excel XML.');const d=new DOMParser().parseFromString(text,'application/xml');if(pxFirst(d,'parsererror'))throw Error('Damaged Excel XML.');return d;}
+const pxText=(node)=>pxAll(node,'t').map(x=>x.textContent).join('');
+function pxPath(target){if(!target||/[:\\]/.test(target))throw Error('Unsupported workbook sheet path.');const out=[];for(const x of (target.startsWith('/')?target.slice(1):'xl/'+target).split('/')){if(x==='..'){if(!out.length)throw Error('Invalid workbook sheet path.');out.pop();}else if(x!=='.'&&x)out.push(x);}const result=out.join('/');if(!result.startsWith('xl/'))throw Error('Unsupported workbook sheet path.');return result;}
+async function importPayrollWorkbook(file) {
+  const read=await payrollZip(file), w=pxXML(await read('xl/workbook.xml')), rel=pxXML(await read('xl/_rels/workbook.xml.rels')), paths=new Map();
+  const targets=new Map(pxAll(rel,'Relationship').filter(x=>x.getAttribute('TargetMode')!=='External'&&x.getAttribute('Type')?.endsWith('/worksheet')).map(x=>[x.getAttribute('Id'),pxPath(x.getAttribute('Target'))]));
+  for(const sheet of pxAll(w,'sheet')){const rid=Array.from(sheet.attributes).find(x=>x.localName==='id')?.value;if(targets.has(rid))paths.set(sheet.getAttribute('name'),targets.get(rid));}
+  const stringsXML=await read('xl/sharedStrings.xml'), strings=stringsXML?pxAll(pxXML(stringsXML),'si').map(pxText):[];
+  async function load(name){if(!paths.has(name))throw Error('Missing required '+name+' sheet. Use the Payroll Pro workbook template.');const doc=pxXML(await read(paths.get(name))),rows=new Map();
+    for(const row of pxAll(doc,'row')) {const rowNum=Number(row.getAttribute('r'));if(!Number.isInteger(rowNum)||rowNum<1||rowNum>10000)throw Error('Unsupported worksheet row.');const values=[];
+      for(const cell of pxAll(row,'c')){const address=cell.getAttribute('r')||'',match=/^([A-Z]+)(\d+)$/.exec(address);if(!match)continue;const col=Array.from(match[1]).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;if(col>255)continue;const type=cell.getAttribute('t'),v=pxFirst(cell,'v')?.textContent;
+      // Never run imported formulas. Use stored values where available; app recalculates all derived values.
+      if(type==='inlineStr')values[col]=pxText(cell);else if(type==='s'){const n=Number(v);if(v==null||!Number.isInteger(n)||n<0||n>=strings.length)throw Error('Invalid shared string.');values[col]=strings[n];}else if(type==='e'){values[col]=null;}else if(v!==undefined&&v!==''){if(type==='str'||type==='d')values[col]=v;else if(type==='b')values[col]=v==='1';else values[col]=Number(v);}
+      }
+      rows.set(rowNum,values);
+    } return Object.assign((r,c)=>rows.get(r)?.[c-1],{lastRow:Math.max(0,...rows.keys())});
+  }
+  const [em,mat,ar,reg,cfg,tax]=await Promise.all(['Employee_Master','Pay_Matrix_7CPC','Arrear_Sheet','Salary_Register','Settings_Config','Tax_Form16_Calc'].map(load));
+  const txt=x=>x==null?'':String(x).trim(),norm=x=>txt(x).replace(/\s+/g,' ').toLowerCase(), number=(x,label,empty=0)=>{if(x==null||x==='')return empty;const n=Number(x);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Invalid numeric value in '+label+'.');return n;},choice=(x,allowed,label)=>{const s=allowed.find(y=>norm(y)===norm(x));if(!s)throw Error('Invalid selection in '+label+'.');return s;};
+  const expectedHeaders=['Emp ID','Employee Name','Designation','Department','Pay Level (7CPC)','Pay Cell (1–20)','Basic Pay (Auto ₹)','DA App.','HRA App.','Medical Allow. (₹)','Vehicle Allow. (₹)','Other Allow. (₹)','Pension Scheme','GPF Ded. (₹)','Prof. Tax (₹)','GIS / Ins. (₹)','HBA Rec. (₹)','Festival Adv. (₹)','Manual TDS (₹)','Other Ded. (₹)','Tax Regime','Bank Name','Account Number','IFSC Code','PRAN / GPF No.','PAN Number','Status'];
+  if(expectedHeaders.some((h,i)=>norm(em(6,i+1))!==norm(h)))throw Error('Employee Master columns do not match the Payroll Pro template.');
+  if(norm(mat(6,1))!=='pay cell'||norm(ar(6,2))!=='emp id'||norm(reg(6,8))!=='paid days'||norm(cfg(6,4))!=='parameter')throw Error('Workbook layout does not match the Payroll Pro template.');
+  const matrix=Object.create(null), levels=Array.from({length:15},(_,i)=>'Level-'+(i<13?i+1:i===13?'13A':14));
+  for(let c=2;c<=16;c++){const level=txt(mat(6,c));if(!levels.includes(level)||Object.hasOwn(matrix,level))throw Error('Invalid or duplicate Pay Matrix level.');matrix[level]=[];for(let r=7;r<=26;r++){if(Number(mat(r,1))!==r-6)throw Error('Invalid Pay Matrix cell sequence.');const v=number(mat(r,c),'pay matrix');if(v<=0)throw Error('Incomplete Pay Matrix.');matrix[level].push(v);}}
+  const configLabels={7:['org','Organization / University Name'],8:['addr','Office Address / Location'],9:['month','Salary Month'],10:['year','Salary Year'],11:['fy','Financial Year'],12:['std','Standard Days in Month'],14:['da','Dearness Allowance (DA %)'],15:['hra','House Rent Allowance (HRA %)'],16:['nps','Employee NPS Deduction (%)'],17:['er','Employer NPS Contribution (%)'],18:['sdn','New Regime Standard Deduction (₹)'],19:['sdo','Old Regime Standard Deduction (₹)'],20:['auto','Auto Monthly TDS from Form-16 Engine?'],22:['prep','Prepared By'],23:['chk','Checked By'],24:['appr','Approved By']};
+  const config=Object.create(null);for(const [r,[k,label]] of Object.entries(configLabels)){if(norm(cfg(+r,4))!==norm(label))throw Error('Settings template does not match.');const v=cfg(+r,5);if(['year','std','sdn','sdo','da','hra','nps','er'].includes(k)){if(v==null||v==='')throw Error('Missing required payroll setting.');config[k]=number(v,'payroll setting');if(['da','hra','nps','er'].includes(k)){if(config[k]>1)config[k]/=100;if(config[k]>1)throw Error('Payroll rate must be between 0 and 100%.');}}else config[k]=txt(v);}
+  if(!config.org||!Number.isInteger(config.std)||config.std<1||config.std>31||!Number.isInteger(config.year)||config.year<1900||config.year>2200)throw Error('Invalid payroll settings.');config.month=choice(config.month,'January February March April May June July August September October November December'.split(' '),'month');config.auto=choice(config.auto,['Yes','No'],'Auto TDS');
+  const emp=[],days=[],ids=new Set(),x=Object.create(null),arr=[];
+  for(let r=7;r<=106;r++){const eid=txt(em(r,1));if(!eid){if(txt(em(r,2)))throw Error('Employee row is missing its ID.');continue;}if(['__proto__','prototype','constructor'].includes(eid)||ids.has(eid))throw Error('An employee ID is invalid or duplicated.');ids.add(eid);const e=Array.from({length:27},(_,i)=>txt(em(r,i+1)));if(!e[1])throw Error('An employee name is missing.');e[4]=choice(e[4],levels,'pay level');e[5]=number(em(r,6),'pay cell');if(!Number.isInteger(e[5])||e[5]<1||e[5]>20)throw Error('Pay cell must be 1–20.');e[6]=matrix[e[4]][e[5]-1];for(const j of [9,10,11,13,14,15,16,17,18,19])e[j]=number(em(r,j+1),'employee payroll amount');for(const j of [7,8])e[j]=choice(e[j],['Yes','No'],'allowance applicability');e[12]=choice(e[12],['NPS','GPF','None'],'pension');e[20]=choice(e[20],['New','Old'],'tax regime');e[26]=choice(e[26],['Active','On Leave','Inactive'],'status');
+    const registerId=txt(reg(r,2));if(registerId&&registerId!==eid)throw Error('Salary Register rows do not match Employee Master.');const paid=reg(r,8),d=number(paid,'paid days',config.std);if(d>config.std)throw Error('Paid days exceed the payroll month.');days.push(paid==null||paid===''?null:d);emp.push(e);
+  }
+  if(!emp.length)throw Error('No employees were found in the workbook.');
+  for(let r=107;r<=em.lastRow;r++)if(txt(em(r,1))||txt(em(r,2)))throw Error('Employee Master exceeds its 100-row capacity.');
+  for(let r=7;r<=56;r++){const eid=txt(ar(r,2));if(!eid){if(txt(ar(r,4)))throw Error('An arrear row is missing Employee ID.');continue;}if(!ids.has(eid))throw Error('An arrear references an unknown employee.');arr.push([eid,txt(ar(r,4)),txt(ar(r,5)),number(ar(r,6),'arrear months'),number(ar(r,7),'old arrear amount'),number(ar(r,8),'new arrear amount'),choice(ar(r,11),['Yes','No'],'arrear inclusion')]);}
+  const taxID=txt(tax(4,3)),extra=number(tax(4,10),'extra tax savings');if(taxID&&ids.has(taxID))x[taxID]=extra;else if(extra)throw Error('Tax savings reference an unknown employee.');
+  return {cfg:config,head:[...expectedHeaders.slice(0,6),'Basic',...expectedHeaders.slice(7)],emp,days,arr,matrix,x,extra:0};
+}
+
+
+let pendingPayrollImport=0;
+function refreshPayrollOptions(){
+  opts[3]=[...new Set(['Administration','Examination & Confidential','Teaching & Academic','Accounts & Finance','Library & IT','Technical & Support',...D.emp.map(e=>e[3])])];
+  opts[4]=Object.keys(D.matrix);
+}
+function installImportedPayroll(data){
+  const checked=validatePayrollState(data);ORIG=structuredClone(checked);D=structuredClone(checked);
+  refreshPayrollOptions();id=D.emp[0]?.[0]??'';q='';last='';tab='Dashboard';report='Settings';
+  draw();
+  // Show success in the application, not by exposing workbook details in a log.
+  const status=document.createElement('p');status.setAttribute('role','status');status.className='noprint';
+  status.textContent=`Excel opened: ${D.emp.length} employees, ${D.arr.length} arrear entries. Export HTML or Backup before closing this page.`;
+  $('main').prepend(status);
+}
+function handleExcelChoice(t){
+  const file=t.files?.[0];if(!file)return;const token=++pendingPayrollImport;t.disabled=true;const status=$('#importStatus');if(status)status.textContent='Opening workbook…';
+  return importPayrollWorkbook(file).then(data=>{if(token!==pendingPayrollImport)return;installImportedPayroll(data)}).catch(err=>{if(token!==pendingPayrollImport)return;const msg=err?.message||'Unable to open this workbook.';if(status)status.textContent=msg;alert(msg)}).finally(()=>{if(token===pendingPayrollImport){t.disabled=false;t.value=''}});
+}
+
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='excel')return handleExcelChoice(t);if(t.id=='report'){report=t.value;return}if(t.id=='who'){id=t.value;return draw()}if(t.id=='ex'){D.x[who()[0]]=t.value;return save()}
+if(t.dataset.s){sim[t.dataset.s]=t.value;return setTimeout(draw)}
+if(t.id=='res'){const file=t.files?.[0];if(!file)return;const token=++pendingPayrollImport;if(file.size>15*1024*1024){alert('Choose a JSON backup under 15 MB.');return}return file.text().then(s=>{if(token!==pendingPayrollImport)return;const checked=validatePayrollState(JSON.parse(s));ORIG=structuredClone(checked);D=structuredClone(checked);refreshPayrollOptions();id=D.emp[0]?.[0]??'';q='';save()}).catch(()=>{if(token===pendingPayrollImport)alert('That file is not a valid payroll backup.')});}
+if(t.dataset.p){const[a,i,j]=t.dataset.p.split('.');let val=t.value.trim();
+if(a=='days')D.days[i]=val===''?null:Math.max(0,Math.min(+D.cfg.std,+val||0));
+else if(a=='cfg')D.cfg[i]=['da','hra','nps','er'].includes(i)&&+val>1?val/100:val;
+else{if(a=='emp'&&j=='0'){const old=D.emp[i][0];if(!val||['__proto__','prototype','constructor'].includes(val)||D.emp.some((r,n)=>n!=i&&r[0]==val)){alert('Employee ID must be unique and not blank.');return draw()}D.arr.forEach(r=>{if(r[0]==old)r[0]=val});D.x[val]=D.x[old];delete D.x[old];if(id==old)id=val}D[a][i][j]=val}
+save()}});
+draw();
+</script></body></html>
