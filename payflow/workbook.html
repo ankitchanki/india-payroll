@@ -299,14 +299,36 @@ async function importPayrollWorkbook(file) {
   async function load(name){if(!paths.has(name))throw Error('Missing required '+name+' sheet. Use the Payroll Pro workbook template.');const doc=pxXML(await read(paths.get(name))),rows=new Map();
     for(const row of pxAll(doc,'row')) {const rowNum=Number(row.getAttribute('r'));if(!Number.isInteger(rowNum)||rowNum<1||rowNum>10000)throw Error('Unsupported worksheet row.');const values=[];
       for(const cell of pxAll(row,'c')){const address=cell.getAttribute('r')||'',match=/^([A-Z]+)(\d+)$/.exec(address);if(!match)continue;const col=Array.from(match[1]).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;if(col>255)continue;const type=cell.getAttribute('t'),v=pxFirst(cell,'v')?.textContent;
-      // Never run imported formulas. Use stored values where available; app recalculates all derived values.
-      if(type==='inlineStr')values[col]=pxText(cell);else if(type==='s'){const n=Number(v);if(v==null||!Number.isInteger(n)||n<0||n>=strings.length)throw Error('Invalid shared string.');values[col]=strings[n];}else if(type==='e'){values[col]=null;}else if(v!==undefined&&v!==''){if(type==='str'||type==='d')values[col]=v;else if(type==='b')values[col]=v==='1';else values[col]=Number(v);}
+      // Imported formulas are never evaluated, followed, or fetched. Only usable saved values are read.
+      // Derived fields not used by the template importer are intentionally recomputed from source inputs.
+      const formula=pxFirst(cell,'f'),cacheError=reason=>({formulaCacheError:reason,formulaText:formula?.textContent||'',address:name+'!'+address});
+      if(formula){
+        const expression=formula.textContent||'';
+        // Reject actual workbook-reference formulas, not ordinary structured references such as Table1[Amount].
+        if(/\[(?:\d+|[^\]]+\.(?:xlsx?|xlsm|xlsb|xlam|csv|ods))\][^!]*!/i.test(expression)||/\b(?:WEBSERVICE|RTD)\s*\(/i.test(expression))values[col]=cacheError('references an external source');
+        else if(type==='e')values[col]=cacheError('has an Excel error');
+        else if(v==null||v.trim()==='')values[col]=cacheError('has no saved result');
+        else if(type==='s'){const n=Number(v);values[col]=/^\d+$/.test(v)&&Number.isSafeInteger(n)&&n<strings.length&&strings[n].trim()!==''?strings[n]:cacheError('has an invalid or empty saved shared-string result');}
+        else if(type==='str'||type==='d')values[col]=v;
+        else if(type==='b')values[col]=v==='0'||v==='1'?(v==='1'):cacheError('has an invalid saved Boolean result');
+        else if(type==null||type==='n'){const n=Number(v);values[col]=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/.test(v)&&Number.isFinite(n)?n:cacheError('has an invalid saved numeric result');}
+        else values[col]=cacheError('has an unsupported saved result type');
+      }else if(type==='inlineStr')values[col]=pxText(cell);else if(type==='s'){const n=Number(v);if(v==null||!Number.isInteger(n)||n<0||n>=strings.length)throw Error('Invalid shared string.');values[col]=strings[n];}else if(type==='e'){values[col]=cacheError('has an Excel error');}else if(v!==undefined&&v!==''){if(type==='str'||type==='d')values[col]=v;else if(type==='b')values[col]=v==='1';else values[col]=Number(v);}
       }
       rows.set(rowNum,values);
-    } return Object.assign((r,c)=>rows.get(r)?.[c-1],{lastRow:Math.max(0,...rows.keys())});
+    } return Object.assign((r,c,{knownDerivedId=false}={})=>{
+      const value=rows.get(r)?.[c-1];
+      if(value?.formulaCacheError){
+        // Salary Register column B in the original template is only an ID mirror. The employee master is authoritative.
+        // Permit the exact uncached template mirror only; arbitrary uncached formulas and cached errors still fail.
+        if(knownDerivedId&&name==='Salary_Register'&&c===2&&value.formulaCacheError==='has no saved result'&&value.formulaText===`IF(Employee_Master!A${r}<>"",Employee_Master!A${r},"")`)return undefined;
+        throw Error(value.address+' '+value.formulaCacheError+'. Open the workbook in Excel, recalculate, resolve any errors, save, and upload again. Formulas do not need to be replaced with values.');
+      }
+      return value;
+    },{lastRow:Math.max(0,...rows.keys())});
   }
   const [em,mat,ar,reg,cfg,tax]=await Promise.all(['Employee_Master','Pay_Matrix_7CPC','Arrear_Sheet','Salary_Register','Settings_Config','Tax_Form16_Calc'].map(load));
-  const txt=x=>x==null?'':String(x).trim(),norm=x=>txt(x).replace(/\s+/g,' ').toLowerCase(), number=(x,label,empty=0)=>{if(x==null||x==='')return empty;const n=Number(x);if(!Number.isFinite(n)||n<0||n>1e12)throw Error('Invalid numeric value in '+label+'.');return n;},choice=(x,allowed,label)=>{const s=allowed.find(y=>norm(y)===norm(x));if(!s)throw Error('Invalid selection in '+label+'.');return s;};
+  const txt=x=>x==null?'':String(x).trim(),norm=x=>txt(x).replace(/\s+/g,' ').toLowerCase(), number=(x,label,empty=0)=>{if(x==null||x==='')return empty;const n=Number(x);if((typeof x!=='number'&&(typeof x!=='string'||! /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/.test(x.trim())))||!Number.isFinite(n)||n<0||n>1e12)throw Error('Invalid numeric value in '+label+'.');return n;},choice=(x,allowed,label)=>{const s=allowed.find(y=>norm(y)===norm(x));if(!s)throw Error('Invalid selection in '+label+'.');return s;};
   const expectedHeaders=['Emp ID','Employee Name','Designation','Department','Pay Level (7CPC)','Pay Cell (1–20)','Basic Pay (Auto ₹)','DA App.','HRA App.','Medical Allow. (₹)','Vehicle Allow. (₹)','Other Allow. (₹)','Pension Scheme','GPF Ded. (₹)','Prof. Tax (₹)','GIS / Ins. (₹)','HBA Rec. (₹)','Festival Adv. (₹)','Manual TDS (₹)','Other Ded. (₹)','Tax Regime','Bank Name','Account Number','IFSC Code','PRAN / GPF No.','PAN Number','Status'];
   if(expectedHeaders.some((h,i)=>norm(em(6,i+1))!==norm(h)))throw Error('Employee Master columns do not match the Payroll Pro template.');
   if(norm(mat(6,1))!=='pay cell'||norm(ar(6,2))!=='emp id'||norm(reg(6,8))!=='paid days'||norm(cfg(6,4))!=='parameter')throw Error('Workbook layout does not match the Payroll Pro template.');
@@ -316,8 +338,8 @@ async function importPayrollWorkbook(file) {
   const config=Object.create(null);for(const [r,[k,label]] of Object.entries(configLabels)){if(norm(cfg(+r,4))!==norm(label))throw Error('Settings template does not match.');const v=cfg(+r,5);if(['year','std','sdn','sdo','da','hra','nps','er'].includes(k)){if(v==null||v==='')throw Error('Missing required payroll setting.');config[k]=number(v,'payroll setting');if(['da','hra','nps','er'].includes(k)){if(config[k]>1)config[k]/=100;if(config[k]>1)throw Error('Payroll rate must be between 0 and 100%.');}}else config[k]=txt(v);}
   if(!config.org||!Number.isInteger(config.std)||config.std<1||config.std>31||!Number.isInteger(config.year)||config.year<1900||config.year>2200)throw Error('Invalid payroll settings.');config.month=choice(config.month,'January February March April May June July August September October November December'.split(' '),'month');config.auto=choice(config.auto,['Yes','No'],'Auto TDS');
   const emp=[],days=[],ids=new Set(),x=Object.create(null),arr=[];
-  for(let r=7;r<=106;r++){const eid=txt(em(r,1));if(!eid){if(txt(em(r,2)))throw Error('Employee row is missing its ID.');continue;}if(['__proto__','prototype','constructor'].includes(eid)||ids.has(eid))throw Error('An employee ID is invalid or duplicated.');ids.add(eid);const e=Array.from({length:27},(_,i)=>txt(em(r,i+1)));if(!e[1])throw Error('An employee name is missing.');e[4]=choice(e[4],levels,'pay level');e[5]=number(em(r,6),'pay cell');if(!Number.isInteger(e[5])||e[5]<1||e[5]>20)throw Error('Pay cell must be 1–20.');e[6]=matrix[e[4]][e[5]-1];for(const j of [9,10,11,13,14,15,16,17,18,19])e[j]=number(em(r,j+1),'employee payroll amount');for(const j of [7,8])e[j]=choice(e[j],['Yes','No'],'allowance applicability');e[12]=choice(e[12],['NPS','GPF','None'],'pension');e[20]=choice(e[20],['New','Old'],'tax regime');e[26]=choice(e[26],['Active','On Leave','Inactive'],'status');
-    const registerId=txt(reg(r,2));if(registerId&&registerId!==eid)throw Error('Salary Register rows do not match Employee Master.');const paid=reg(r,8),d=number(paid,'paid days',config.std);if(d>config.std)throw Error('Paid days exceed the payroll month.');days.push(paid==null||paid===''?null:d);emp.push(e);
+  for(let r=7;r<=106;r++){const eid=txt(em(r,1));if(!eid){if(txt(em(r,2)))throw Error('Employee row is missing its ID.');continue;}if(['__proto__','prototype','constructor'].includes(eid)||ids.has(eid))throw Error('An employee ID is invalid or duplicated.');ids.add(eid);const e=Array.from({length:27},(_,i)=>i===6?'':txt(em(r,i+1)));if(!e[1])throw Error('An employee name is missing.');e[4]=choice(e[4],levels,'pay level');e[5]=number(em(r,6),'pay cell');if(!Number.isInteger(e[5])||e[5]<1||e[5]>20)throw Error('Pay cell must be 1–20.');e[6]=matrix[e[4]][e[5]-1];for(const j of [9,10,11,13,14,15,16,17,18,19])e[j]=number(em(r,j+1),'employee payroll amount');for(const j of [7,8])e[j]=choice(e[j],['Yes','No'],'allowance applicability');e[12]=choice(e[12],['NPS','GPF','None'],'pension');e[20]=choice(e[20],['New','Old'],'tax regime');e[26]=choice(e[26],['Active','On Leave','Inactive'],'status');
+    const registerId=txt(reg(r,2,{knownDerivedId:true}));if(registerId&&registerId!==eid)throw Error('Salary Register rows do not match Employee Master.');const paid=reg(r,8),d=number(paid,'paid days',config.std);if(d>config.std)throw Error('Paid days exceed the payroll month.');days.push(paid==null||paid===''?null:d);emp.push(e);
   }
   if(!emp.length)throw Error('No employees were found in the workbook.');
   for(let r=107;r<=em.lastRow;r++)if(txt(em(r,1))||txt(em(r,2)))throw Error('Employee Master exceeds its 100-row capacity.');
@@ -352,4 +374,41 @@ else{if(a=='emp'&&j=='0'){const old=D.emp[i][0];if(!val||['__proto__','prototype
 save()}});
 const secureDialog=document.querySelector('#secureDialog');secureDialog?.addEventListener('cancel',e=>{e.preventDefault();if(!secureBusy)closeSecure()});addEventListener('beforeunload',e=>{if(workspaceDirty){e.preventDefault();e.returnValue=''}});
 draw();
+
+function receiveWorkbookHandoff(){
+  // An explicit same-origin parent action opens this page with a one-time random nonce.
+  if(!['https:','http:'].includes(location.protocol))return;
+  const matched=/^#handoff=([a-f0-9]{32})$/i.exec(location.hash||'');
+  if(!matched)return;
+  const nonce=matched[1],parent=window.opener,origin=location.origin;
+  history.replaceState(history.state,'',location.pathname+location.search);
+  const status=document.querySelector('#importStatus');
+  const inform=message=>{if(status)status.textContent=message;};
+  if(!parent){inform('Choose the Excel file here to open your workbook.');return;}
+  let port=null,finished=false,timer,initialImport=pendingPayrollImport;
+  const finish=(message)=>{
+    if(finished)return;finished=true;clearTimeout(timer);window.removeEventListener('message',acceptPort);
+    if(port){port.onmessage=null;port.close();}
+    window.opener=null;if(message)inform(message);
+  };
+  function acceptPort(event){
+    if(finished||port||event.origin!==origin||event.source!==parent||event.data?.type!=='payflow-workbook-port'||event.data.nonce!==nonce||event.ports.length!==1)return;
+    port=event.ports[0];window.removeEventListener('message',acceptPort);window.opener=null;
+    port.onmessage=message=>{
+      const payload=message.data;if(finished||payload?.type!=='payflow-workbook-file'||payload.nonce!==nonce)return;
+      const file=payload.file;
+      if(!(file instanceof File)||!file.size||file.size>PAYROLL_XLSX_MAX||!(/\.xlsx$/i.test(file.name))){finish('The transferred file was not a valid Excel workbook. Choose the file here instead.');return;}
+      if(pendingPayrollImport!==initialImport){finish();return;}
+      port.postMessage({type:'payflow-workbook-received',nonce});finish();
+      handleExcelChoice({files:[file],disabled:false,value:''});
+    };
+    port.start();port.postMessage({type:'payflow-workbook-ack',nonce});
+  }
+  inform('Receiving the selected Excel workbook…');
+  timer=setTimeout(()=>finish('The file transfer expired. Choose the Excel file here instead.'),20000);
+  window.addEventListener('message',acceptPort);
+  try{parent.postMessage({type:'payflow-workbook-ready',nonce},origin)}catch{finish('Choose the Excel file here to open your workbook.');}
+}
+
+receiveWorkbookHandoff();
 </script></body></html>

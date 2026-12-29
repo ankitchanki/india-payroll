@@ -241,6 +241,30 @@ function editRates(){
  modal('Payroll rates / वेतन दरें','<p>DA and HRA use Basic Pay; both NPS contributions use Basic + DA. Amounts round to the nearest rupee. Rates apply when you calculate new or edited entries; saved figures do not change.</p><div class="fields">'+Object.keys(payrollDefaults).map(k=>'<label>'+esc(labels[k])+' (%)<input id="rate_'+k+'" type="number" min="0" max="100" step=".01" value="'+payRates()[k]+'" required></label>').join('')+'</div>','Save rates / दरें सहेजें',()=>{db.payrollRates=Object.fromEntries(Object.keys(payrollDefaults).map(k=>[k,payRate($('rate_'+k).value)]))});
 }
 function applyEmployeeRates(){guard(()=>{const b=num(val('basic'));ok(b>0,'Enter Basic Pay first.');const nps=$('applyNPS').checked;let p=payAuto(b,nps);for(let [k,v] of Object.entries(p))$('f_'+k).value=v;toast('Calculated DA, HRA and NPS. Review before saving.')})}
+function fullPayrollWorkbookError(){const e=Error('This is a complete Payroll Pro multi-sheet workbook. Open it in Excel Payroll (not the register template or individual salary slip).');e.code='PAYFLOW_FULL_WORKBOOK';return e}
+function handoffFullPayrollWorkbook(file){
+ // A user-approved, one-use local File transfer to the same exact window and origin. Never upload or persist the file.
+ if(!excelPayrollAvailable()||typeof MessageChannel!=='function'||!globalThis.crypto?.getRandomValues){openExcelPayroll();toast('Choose the same Excel workbook in Excel Payroll.');return}
+ const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),origin=location.origin,url=new URL('workbook.html',location.href);
+ if(url.origin!==origin){toast('Choose the same file directly in Excel Payroll.');return}url.hash='handoff='+nonce;
+ let child=null,port=null,timer=null,finished=false,sent=false;
+ const cleanup=failed=>{if(finished)return;finished=true;window.removeEventListener('message',ready);if(timer!==null)clearTimeout(timer);port?.close();if(failed)toast('If the workbook did not arrive, open Excel Payroll and choose the file there again.')};
+ const ready=event=>{if(finished||!child||event.source!==child||event.origin!==origin||event.data?.type!=='payflow-workbook-ready'||event.data?.nonce!==nonce)return;
+  window.removeEventListener('message',ready);const channel=new MessageChannel();port=channel.port1;
+  port.onmessage=e=>{if(finished||e.data?.nonce!==nonce)return;
+   if(!sent&&e.data.type==='payflow-workbook-ack'){sent=true;try{port.postMessage({type:'payflow-workbook-file',nonce,file})}catch{sent=false;cleanup(true)}}
+   else if(sent&&e.data.type==='payflow-workbook-received')cleanup(false);
+  };
+  try{child.postMessage({type:'payflow-workbook-port',nonce},origin,[channel.port2])}catch{channel.port2.close();cleanup(true)}
+ };
+ window.addEventListener('message',ready);
+ try{child=window.open(url.href,'_blank');if(!child){cleanup(true);return}}catch{cleanup(true);return}
+ timer=setTimeout(()=>cleanup(true),20000)
+}
+function offerFullPayrollWorkbook(file){
+ if(!excelPayrollAvailable()){toast('Open PayFlow online and choose Excel Payroll for this complete workbook.');return}
+ modal('Complete Excel Payroll workbook','<p>This file contains the full multi-sheet payroll template. The native register and individual salary-slip tools use smaller, different templates.</p><p>Open this file in Excel Payroll in a new tab. Your current workspace stays intact. The file is passed locally without uploading it; if transfer is unavailable, choose it again in that tab.</p>','Open this workbook in Excel Payroll',()=>handoffFullPayrollWorkbook(file))
+}
 const payrollSheetHead=['Employee ID','Full name','Department','Basic Pay','NPS applicable (Yes/No)','Other earnings','PF / GPF','ESI','Professional tax','Other deductions','Recorded TDS'];
 function payrollTemplate(){guard(()=>writePayrollWorkbook('PayFlow_Employee_Template.xlsx',[payrollSheetHead]))}
 function payrollXLSX(){
@@ -252,25 +276,25 @@ function payrollXLSX(){
 }
 function payrollStage(rows,m=month){
  ok(m>db.closed,'Month is locked.');ok(rows.length>=2&&rows.length<=2001,'Add 1–2,000 employees below the template header.');
- ok(payrollSheetHead.every((x,i)=>String(rows[0][i]??'').trim()===x),'Use the PayFlow Excel template and keep its headers unchanged.');
+ ok(payrollSheetHead.every((x,i)=>String(rows[0][i]??'').trim()===x)&&!rows[0].slice(11).some(x=>String(x??'').trim()),'Use the PayFlow register Excel template and keep its exact headers unchanged. Full multi-sheet payroll goes in Excel Payroll.');
  const ids=new Set(db.staff.map(e=>e.id));
- return rows.slice(1).filter(row=>row.some(x=>String(x??'').trim()!=='')).map((row,i)=>{
- try{const [rawId,name,team,b,flag,...extras]=Array.from({length:11},(_,j)=>String(row[j]??'').trim());
+ return rows.slice(1).map((row,i)=>({row,line:row.worksheetRow??i+2})).filter(({row})=>row.some(x=>String(x??'').trim()!=='')).map(({row,line})=>{
+ try{ok(!row.slice(11).some(x=>String(x??'').trim()),'Extra columns are not supported by the register template.');const types=row.worksheetTypes||{};ok(!Object.entries(types).some(([i,t])=>t==='d'||t==='b'&&Number(i)!==4),'A date or Boolean was used where a payroll text or amount was required.');const [rawId,name,team,b,rawFlag,...extras]=Array.from({length:11},(_,j)=>String(row[j]??'').trim());const flag=types[4]==='b'?rawFlag==='1'?'Yes':rawFlag==='0'?'No':rawFlag:rawFlag;
  const id=rawId.toUpperCase(),basic=num(b);ok(basic>0,'Basic Pay must be positive.');ok(!ids.has(id),'Duplicate employee ID '+id);ids.add(id);ok(/^(yes|no)$/i.test(flag),'Enter Yes or No for NPS applicable.');
  const nps=/^yes$/i.test(flag),p=payAuto(basic,nps);let [flex,pf,esi,pt,other]=extras.slice(0,5).map(x=>num(x||'0'));
  const actual=extras[5]===''?null:num(extras[5],600000000);
  const e=make(id,name,team,[basic,p.da,p.hra,flex,0,pf,p.nps,esi,pt,other,p.er],m,11,{daOK:nps});e.pay[m].actual=actual;return validate(e)
- }catch(err){throw Error('Employee row '+(i+2)+': '+err.message)}
+ }catch(err){throw Error('Employee row '+line+': '+err.message)}
  })
 }
 async function payrollImport(el){
  const f=el.files[0];el.value='';if(!f)return;const m=month,session=db;try{
  ok(f.size<=10000000,'Choose an .xlsx under 10 MB.');const rows=await readPayrollWorkbook(f);
  ok(m===month&&session===db,'Payroll workspace changed; reopen import.');const arr=payrollStage(rows,m);ok(arr.length,'No data rows in the workbook.');
- modal('Review bulk payroll / सामूहिक वेतन की समीक्षा','<p>'+arr.length+' new employees · '+months[m]+' · Gross '+rs(sum(arr.map(e=>calculate(e).rows[m].gross)))+'</p><p>One Basic Pay amount repeats from this month through March. Blank recorded TDS uses the existing planning estimate; a supplied TDS applies only to this month. Review actual TDS before use.</p><label><input id="bulkScope" type="checkbox"> I verified employee inputs and eligibility for the existing resident salary-only, new-regime scope.</label>','Generate all / सभी का वेतन बनाएँ',()=>{
+ modal('Review bulk payroll / सामूहिक वेतन की समीक्षा','<p>'+arr.length+' new employees · '+months[m]+' · Gross '+rs(sum(arr.map(e=>calculate(e).rows[m].gross)))+'</p><p>One Basic Pay amount repeats from this month through March. Blank recorded TDS uses the existing planning estimate; a supplied TDS applies only to this month. Review actual TDS before use.</p>'+(rows.cachedFormulaCount?'<p>Using '+rows.cachedFormulaCount+' saved Excel formula result(s). PayFlow does not recalculate workbook formulas. Verify the source values before generating payroll.</p>':'')+'<label><input id="bulkScope" type="checkbox"> I verified employee inputs and eligibility for the existing resident salary-only, new-regime scope.</label>','Generate all / सभी का वेतन बनाएँ',()=>{
  ok($('bulkScope').checked,'Confirm the review before generating payroll.');ok(db===session&&m===month,'Payroll workspace changed.');const next=payrollStage(rows,m);db.staff=db.staff.concat(next);query='';chosen.clear();toast('Generated payroll for '+next.length+' employees.')
  })
- }catch(x){toast(x.message)}
+ }catch(x){if(x.code==='PAYFLOW_FULL_WORKBOOK')offerFullPayrollWorkbook(f);else toast(x.message)}
 }
 function printAllPayroll(){printSlips('all')}
 
@@ -306,6 +330,47 @@ const payrollXlsx = (() => {
  function documentOf(s){if(/<!DOCTYPE|<!ENTITY/i.test(s))throw Error('Unsupported workbook XML');const d=new DOMParser().parseFromString(s,'application/xml');if(d.querySelector('parsererror'))throw Error('Invalid workbook XML');return d}
  const elements=(d,name)=>Array.from(d.getElementsByTagNameNS('*',name));
  const rich=e=>elements(e,'t').filter(t=>t.parentElement?.localName!=='rPh').map(t=>t.textContent).join('');
+ const direct=(node,name)=>Array.from(node.children||[]).filter(x=>x.localName===name);
+ const cacheError=(cell,reason)=>Error(cell+': '+reason+' Recalculate and save the Excel workbook, then import again.');
+ function exactCachedNumber(val,cell){
+  const m=/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/.exec(val);
+  const exponent=m&&Number(m[5]||0);if(!m||val.length>128||!Number.isFinite(Number(val))||!Number.isInteger(exponent)||Math.abs(exponent)>128)throw cacheError(cell,'Invalid saved numeric formula result.');
+  const whole=m[2]||'0',frac=m[3]??m[4]??'',digits=whole+frac,point=whole.length+exponent;
+  if(Math.max(digits.length,point)-Math.min(point,0)>256)throw cacheError(cell,'Saved numeric formula result is too large.');
+  let a=point<=0?'0':digits.slice(0,point)+'0'.repeat(Math.max(0,point-digits.length));
+  let b=point<=0?'0'.repeat(-point)+digits:digits.slice(point);
+  a=a.replace(/^0+(?=\d)/,'');b=b.replace(/0+$/,'');
+  const result=a+(b?'.'+b:'');return m[1]==='-'&&result!=='0'?'-'+result:result;
+ }
+ function checkedDate(val,cell){
+  const m=/^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?$/.exec(val);
+  const offset=/[+-](\d{2}):(\d{2})$/.exec(val);if(!m||+m[1]<1900||+m[1]>2200||new Date(Date.UTC(+m[1],+m[2]-1,+m[3])).toISOString().slice(0,10)!==val.slice(0,10)||offset&&(+offset[1]>14||+offset[1]===14&&+offset[2]!==0))throw cacheError(cell,'Invalid saved date result.');return val;
+ }
+ function readCell(c,shared,cell,externalWorkbook,sharedMasters){
+  const formulas=direct(c,'f'),values=direct(c,'v'),t=c.getAttribute('t')??'n',v=values[0]?.textContent??'';
+  if(formulas.length>1||values.length>1||[...formulas,...values].some(x=>x.children?.length)||!['n','str','b','d','s','inlineStr','e'].includes(t))throw cacheError(cell,'Malformed formula or value cache.');
+  const formula=formulas[0];
+  if(t==='e')throw cacheError(cell,'The workbook contains an Excel error result.');
+  if(formula){
+   const text=formula.textContent.trim(),kind=formula.getAttribute('t')||'normal',si=formula.getAttribute('si');
+   if(!['normal','shared','array','dataTable'].includes(kind)||text.length>32767||(!text&&kind!=='shared'&&kind!=='dataTable')||(kind==='shared'&&(!/^\d{1,9}$/.test(si||'')||!sharedMasters.has(si))))throw cacheError(cell,'Invalid saved formula metadata.');
+   // Never execute formula text or resolve dependencies. Linked workbooks/functions are not trusted even when a cache exists.
+   const dependency=kind==='shared'?(sharedMasters.get(si)||''):text;
+   if(externalWorkbook||/\[[^\]\r\n]{1,255}\](?:[A-Za-z0-9_. :\-\u0080-\uFFFF]|''){0,128}'?!|(?:https?|file):\/\/|\\\\|[^\r\n]+\|[^\r\n]+!|\b(?:WEBSERVICE|RTD)\s*\(/i.test(dependency))throw Error(cell+': External-linked formula results are not imported. Remove the external dependency or enter a verified local value, then save the workbook.');
+   if(values.length!==1||!v.trim())throw cacheError(cell,'No saved formula result is available.');
+   if(/^#(?:DIV\/0!|N\/A|NAME\?|NUM!|REF!|VALUE!|NULL!|SPILL!|CALC!|GETTING_DATA|BLOCKED!|CONNECT!|FIELD!|UNKNOWN!|BUSY!)$/i.test(v.trim()))throw cacheError(cell,'The saved formula result is an Excel error.');
+   if(t==='n')return exactCachedNumber(v.trim(),cell);
+   if(t==='str'){if(v.length>32767)throw cacheError(cell,'Saved text result is too long.');return v}
+   if(t==='b'){if(v!=='0'&&v!=='1')throw cacheError(cell,'Invalid saved Boolean formula result.');return v}
+   if(t==='d')return checkedDate(v,cell);
+   if(t!=='s')throw cacheError(cell,'Unsupported saved formula result type.');
+  }
+  if(t==='s'){if(!/^(0|[1-9]\d*)$/.test(v)||!Number.isSafeInteger(Number(v))||Number(v)>=shared.length)throw cacheError(cell,'Invalid shared-text index.');const value=shared[Number(v)];if(formula&&(!value.trim()||value.length>32767||/^#(?:DIV\/0!|N\/A|NAME\?|NUM!|REF!|VALUE!|NULL!|SPILL!|CALC!|GETTING_DATA|BLOCKED!|CONNECT!|FIELD!|UNKNOWN!|BUSY!)$/i.test(value.trim())))throw cacheError(cell,'Invalid or empty saved formula text result.');return value}
+  if(t==='inlineStr')return rich(c);
+  if(t==='d'&&v)return checkedDate(v,cell);
+  if(t==='b'&&v!==''&&v!=='0'&&v!=='1')throw cacheError(cell,'Invalid Boolean cell value.');
+  return v;
+ }
  async function read(file){
   if(file.size>LIMIT)throw Error('Workbook is too large');
   const b=new Uint8Array(await file.arrayBuffer()), v=new DataView(b.buffer), u=(p)=>v.getUint16(p,true), n=(p)=>v.getUint32(p,true), entries=new Map();
@@ -314,13 +379,26 @@ const payrollXlsx = (() => {
   const total=u(p+10), end=p;p=n(p+16);
   for(let j=0;j<total;j++){if(p+46>end||n(p)!==0x02014b50)throw Error('Invalid workbook ZIP');const k=u(p+28);if(p+46+k>end)throw Error('Invalid workbook ZIP');const name=decoder.decode(b.subarray(p+46,p+46+k));if(entries.has(name))throw Error('Duplicate workbook entry');entries.set(name,[u(p+8),u(p+10),n(p+16),n(p+20),n(p+24),n(p+42)]);p+=46+k+u(p+30)+u(p+32)}
   async function xml(path){const e=entries.get(path);if(!e)throw Error('Missing workbook component');const [flags,method,sum,z,l,start]=e;if((flags&1)||l>LIMIT||start+30>end||n(start)!==0x04034b50)throw Error('Unsupported workbook component');const pos=start+30+u(start+26)+u(start+28);if(pos+z>end)throw Error('Invalid workbook component');let bytes=b.subarray(pos,pos+z);if(method===8){const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), chunks=[];let count=0;for(;;){const {value,done}=await reader.read();if(done)break;count+=value.length;if(count>l){await reader.cancel();throw Error('Workbook component expanded beyond its limit')}chunks.push(value)}bytes=new Uint8Array(await new Blob(chunks).arrayBuffer())}else if(method!==0)throw Error('Unsupported compression');if(bytes.length!==l||crc(bytes)!==sum)throw Error('Corrupt workbook component');return documentOf(decoder.decode(bytes))}
-  const wb=await xml('xl/workbook.xml'), first=elements(wb,'sheet')[0];if(!first)throw Error('Workbook has no worksheets');
-  const rel=elements(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(e=>e.getAttribute('Id')===(first.getAttributeNS(R,'id')||first.getAttribute('r:id')) && e.getAttribute('Type')?.endsWith('/worksheet'));
+  const wb=await xml('xl/workbook.xml'), sheets=elements(wb,'sheet'),first=sheets[0];if(!first)throw Error('Workbook has no worksheets');
+  const names=new Set(sheets.map(x=>x.getAttribute('name'))),fullNames=['Employee_Master','Pay_Matrix_7CPC','Arrear_Sheet','Salary_Register','Settings_Config','Tax_Form16_Calc'];
+  if(fullNames.every(name=>names.has(name)))throw fullPayrollWorkbookError();
+  const relationships=elements(await xml('xl/_rels/workbook.xml.rels'),'Relationship');
+  const externalWorkbook=elements(wb,'externalReference').length>0||[...entries.keys()].some(x=>/^xl\/externalLinks\//i.test(x))||relationships.some(x=>x.getAttribute('Type')?.endsWith('/externalLink'));
+  const rel=relationships.find(e=>e.getAttribute('Id')===(first.getAttributeNS(R,'id')||first.getAttribute('r:id')) && e.getAttribute('Type')?.endsWith('/worksheet'));
   const target=rel?.getAttribute('Target');if(!target||rel.getAttribute('TargetMode')==='External'||!/^(?:\/xl\/)?worksheets\/[\w.-]+\.xml$/i.test(target))throw Error('Unsupported worksheet location');
   const shared=entries.has('xl/sharedStrings.xml')?elements(await xml('xl/sharedStrings.xml'),'si').map(rich):[];
   const rows=elements(await xml(target.startsWith('/')?target.slice(1):'xl/'+target),'row');
   if(rows.length>10001)throw Error('Workbook has over 10,000 data rows');
-  return rows.map(row=>{const out=[];for(const c of elements(row,'c')){const letters=/^([A-Z]{1,3})\d+$/.exec(c.getAttribute('r')||'')?.[1];let i=letters?Array.from(letters).reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0)-1:out.length;if(i>127)throw Error('Workbook has over 128 columns');const t=c.getAttribute('t'), val=elements(c,'v')[0]?.textContent??'';if(elements(c,'f').length)throw Error('Replace workbook formulas with values before importing');if(t==='e')throw Error('Workbook contains a cell error');out[i]=t==='s'?shared[Number(val)]??'':t==='inlineStr'?rich(c):val}return Array.from(out,v=>v??'')});
+  const sheetName=(first.getAttribute('name')||'First worksheet').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,80)||'First worksheet',sharedMasters=new Map(),colName=i=>i<26?String.fromCharCode(65+i):colName(Math.floor(i/26)-1)+colName(i%26);
+  for(const row of rows)for(const c of direct(row,'c'))for(const f of direct(c,'f'))if(f.getAttribute('t')==='shared'&&f.textContent.trim()){
+   const si=f.getAttribute('si');if(!/^\d{1,9}$/.test(si||'')||sharedMasters.has(si))throw cacheError(sheetName+'!'+(c.getAttribute('r')||'unknown cell'),'Invalid shared formula metadata.');sharedMasters.set(si,f.textContent.trim());
+  }
+  let cachedFormulaCount=0,lastRow=0;
+  const data=rows.map(row=>{const r=row.getAttribute('r'),rowNo=r==null?lastRow+1:Number(r);if(!Number.isInteger(rowNo)||rowNo<=lastRow||rowNo>1048576)throw Error(sheetName+': Invalid or duplicate worksheet row.');lastRow=rowNo;const out=[],seen=new Set(),types=Object.create(null);
+   for(const c of direct(row,'c')){const ref=c.getAttribute('r'),match=ref==null?null:/^([A-Z]{1,3})([1-9]\d*)$/.exec(ref);if(ref!=null&&(!match||Number(match[2])!==rowNo))throw Error(sheetName+': Invalid worksheet cell coordinate.');const i=match?Array.from(match[1]).reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0)-1:out.length;const cell=sheetName+'!'+(ref||colName(i)+rowNo);if(i>127)throw Error(cell+': Workbook has over 128 columns.');if(seen.has(i))throw Error(cell+': Duplicate worksheet cell.');seen.add(i);
+    out[i]=readCell(c,shared,cell,externalWorkbook,sharedMasters);const t=c.getAttribute('t');if(t==='b'||t==='d')types[i]=t;if(direct(c,'f').length)cachedFormulaCount++;
+   }const result=Array.from(out,v=>v??'');Object.defineProperties(result,{worksheetRow:{value:rowNo},worksheetTypes:{value:types}});return result;
+  });Object.defineProperty(data,'cachedFormulaCount',{value:cachedFormulaCount});return data;
  }
  function write(filename,rows){
  const esc=x=>String(x).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"']/g,y=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[y]));
@@ -1249,10 +1327,11 @@ function mapSlipSheet(source){
  for(const [obj] of [[classicHeaders],[classicEarn],[classicCut],[classicPrinted]])for(const [k,v] of Object.entries(obj)){let n=norm(v);if(!aliases.has(n))aliases.set(n,k);else if(aliases.get(n)!==k)aliases.set(n,null)}
  const key=x=>aliases.get(norm(x));const rows=source.filter(r=>r.some(x=>String(x??'').trim()));if(!rows.length)throw Error('This spreadsheet is empty.');
  const h=rows[0].map(key), flat=h.includes('basic')&&(h.includes('name')||h.includes('code')||h.includes('month'));
- const cells=flat?rows.slice(1).filter(r=>norm(r[0])!=='total').map(r=>h.map((k,j)=>[k,r[j]])):[rows.filter(r=>r.slice(2).every(x=>!String(x??'').trim())).map(r=>[key(r[0]),r[1]])];
- const candidates=cells.map(items=>{const values={},notes=[],blocked=new Set();for(const [k,x] of items){
+ const cells=flat?rows.slice(1).filter(r=>norm(r[0])!=='total').map(r=>h.map((k,j)=>[k,r[j],r.worksheetTypes?.[j]])):[rows.filter(r=>r.slice(2).every(x=>!String(x??'').trim())).map(r=>[key(r[0]),r[1],r.worksheetTypes?.[1]])];
+ const candidates=cells.map(items=>{const values={},notes=[],blocked=new Set();for(const [k,x,type] of items){
   if(!k||blocked.has(k))continue;let v=String(x??'').trim();if(!v)continue;
-  try{if(k==='month'){
+  try{if(type==='b'||type==='d'&&k!=='month')throw Error();if(k==='month'){
+    if(type==='d')v=v.slice(0,7);
     let m=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(v);
     if(!m){const n=/^([A-Za-z]+)[ -]+(\d{4})$/.exec(v);
      const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1268,7 +1347,7 @@ function mapSlipSheet(source){
 }
 async function readSlipSheet(file){
  if(file.size>10*1024*1024)throw Error('Choose a spreadsheet under 10 MB.');
- const n=file.name.toLowerCase();if(n.endsWith('.xlsx'))return mapSlipSheet(await readPayrollWorkbook(file));
+ const n=file.name.toLowerCase();if(n.endsWith('.xlsx')){const rows=await readPayrollWorkbook(file),candidates=mapSlipSheet(rows);if(rows.cachedFormulaCount)for(const item of candidates)item.notes.push('Using saved Excel formula results, not recalculated formulas. Verify the source values.');return candidates}
  if(n.endsWith('.csv'))return mapSlipSheet(parseSlipCSV(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())));
  throw Error('Choose an .xlsx or UTF-8 .csv file.');
 }
@@ -1329,7 +1408,7 @@ async function readClassic(file){
   const result=classicExtract(reading.text);classicPending=result.out;
   classicNotes=[...reading.ocrNotes,...result.notes,'Verify every matched amount. Blank fields stay blank; existing figures are not overwritten.'];
   status('');
- }catch(e){classicPending=null;classicNotes=[sheet?e.message:'Could not read this slip. Existing entries are unchanged. You can enter the figures manually.'];status('')}
+ }catch(e){classicPending=null;classicNotes=[sheet?e.message:'Could not read this slip. Existing entries are unchanged. You can enter the figures manually.'];status('');if(sheet&&e.code==='PAYFLOW_FULL_WORKBOOK')offerFullPayrollWorkbook(file)}
  finally{bitmap?.close();if(worker)await worker.terminate().catch(()=>{});classicBusy=false;if(page===4)render()}
 }
 
