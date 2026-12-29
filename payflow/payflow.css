@@ -969,3 +969,275 @@ body{background:var(--bg);background-attachment:scroll}
  #pay.slipMode .sPreviewActions button:disabled{opacity:.38;cursor:not-allowed;pointer-events:auto}
  @media(max-width:580px){#pay.slipMode .sRequiredRow{grid-template-columns:minmax(0,1fr) 38px} #pay.slipMode .sRequiredRow button.sNA{width:38px;min-width:38px;max-width:38px}}
 }
+
+/* PayFlow • workbook-aligned Liquid design system (screen only).
+   Keep the original responsive rail, drawer, independent salary preview and A4 print rules.
+   No application markup, IDs, JS, payroll state or calculations are changed. */
+@media screen {
+  html {
+    font-size: 15px;
+    --bg: #eef2fb;
+    --ink: #0b1530;
+    --soft: #4b5b72;
+    --pane: rgba(255,255,255,.68);
+    --solid: #f7faff;
+    --edge: rgba(255,255,255,.88);
+    --line: rgba(48,64,95,.18);
+    --active: #005fca;
+    --mint: #087568;
+    --wash: #e5efff;
+    --a: #a9d3ff;
+    --b: #ffd0e5;
+    --c: #c8f1d9;
+    --shadow: 0 8px 26px rgba(20,30,80,.09), inset 0 1px 0 var(--edge);
+    --frNav: #edf4ff;
+    --frSurface: #f7faff;
+    --frBorder: var(--line);
+    --frInk: var(--ink);
+    --frMute: var(--soft);
+    --pf-action: #066bdb;
+    --pf-action-hover: #0057bf;
+    --pf-action-text: #fff;
+    --pf-control-surface: rgba(255,255,255,.82);
+    --pf-focus: #005cc8;
+    --pf-panel-radius: 20px;
+    --pf-control-size: 42px;
+    --pf-rect-radius: 12px;
+    --pf-rect-gap: 10px;
+    --pf-control-pad: 11px;
+    --pf-control-font: .875rem;
+  }
+  html[data-theme=dark] {
+    --bg: #101629;
+    --ink: #f1f5fc;
+    --soft: #bbc9df;
+    --pane: rgba(30,40,61,.85);
+    --solid: #202b40;
+    --edge: rgba(255,255,255,.15);
+    --line: rgba(205,223,255,.16);
+    --active: #9bc9ff;
+    --mint: #77dfc2;
+    --wash: #263b59;
+    --a: #183b65;
+    --b: #48273f;
+    --c: #17473c;
+    --shadow: 0 10px 30px rgba(0,0,0,.20), inset 0 1px 0 var(--edge);
+    --frNav: #202b40;
+    --frSurface: #202b40;
+    --frBorder: var(--line);
+    --frInk: var(--ink);
+    --frMute: var(--soft);
+    --pf-action: #096ad6;
+    --pf-action-hover: #0057bc;
+    --pf-action-text: #fff;
+    --pf-control-surface: #27344d;
+    --pf-focus: #9bc9ff;
+  }
+  body {
+    background: radial-gradient(ellipse at 10% 5%,var(--a),transparent 47%),
+                radial-gradient(ellipse at 95% 22%,var(--b),transparent 44%),
+                radial-gradient(ellipse at 45% 95%,var(--c),transparent 51%),var(--bg);
+    background-attachment: fixed;
+    color: var(--ink);
+  }
+  :is(#personal,#pay).shell { --edge: var(--line); }
+  #personal { --blue: var(--pf-action); }
+  #pay>main,#personal>main { background: none; color: var(--ink); }
+  #pay>aside,#personal>aside,#pay.slipMode>aside {
+    border: 1px solid var(--line);
+    background: var(--pane);
+    border-radius: var(--pf-panel-radius);
+    box-shadow: var(--shadow);
+  }
+  :is(#pay,#personal) aside>.brand { color: var(--ink); border-color: var(--line); }
+  :is(#pay,#personal) aside>.brand>div { font-weight: 750; letter-spacing: -.035em; }
+  :is(#pay,#personal) aside .brand .mark { box-shadow: 0 3px 9px rgba(20,85,170,.17); }
+  :is(#pay,#personal) .nav button {
+    color: var(--soft);
+    border-color: transparent;
+    border-radius: 999px;
+    background: transparent;
+    font-weight: 600;
+    transition: background-color .14s ease, color .14s ease, box-shadow .14s ease;
+  }
+  :is(#pay,#personal) .nav button:hover {
+    color: var(--ink);
+    background: var(--wash);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  #pay .nav button.on,#personal .nav button.on,
+  #pay .nav button.on:hover,#personal .nav button.on:hover {
+    color: var(--pf-action-text);
+    background: var(--pf-action);
+    border-color: var(--pf-action);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 3px 9px rgba(0,79,184,.17);
+    font-weight: 700;
+  }
+  :is(#pay,#personal) aside>.pfPreferences .langPair { border-radius: 999px; background: var(--wash); }
+  :is(#pay,#personal) aside>.pfPreferences .langPair button { border-radius: 999px; }
+  :is(#pay,#personal) .langPair button[aria-pressed=true],
+  #pay.slipMode #slipTools .langPair button[aria-pressed=true] { background: var(--pf-action); color: var(--pf-action-text); }
+  #pay .returnCA { color: var(--active); font-weight: 600; }
+
+  /* The original workspace headers remain light, spacious and outside the printed document. */
+  #pay .workspace-heading h1,#pay #title,#personal .pfHeader h1 {
+    font-size: clamp(23px,2vw,31px);
+    font-weight: 750;
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    color: var(--ink);
+  }
+  #pay .workspace-header .eyebrow,#personal .trail,#personal .cap {
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .015em;
+    color: var(--soft);
+  }
+  #pay #notice { color: var(--soft); line-height: 1.45; }
+  #pay #notice .chip,.sReady,#slipDate,#personal .pfBadge { border-radius: 999px; }
+  #pay #notice .chip,#slipDate { background: var(--wash); color: var(--active); }
+  #pay .workspace-shortcut .slip-header-button { font-weight: 650; }
+  #pay:not(.slipMode) main,#personal .studioMain { font-size: .925rem; }
+  :is(#pay,#personal,#modal) h2:not(:where(.paper *, .classic-paper *,#print *)) { font-size: 1.125rem; font-weight: 700; letter-spacing: -.025em; }
+  :is(#pay,#personal,#modal) h3:not(:where(.paper *, .classic-paper *,#print *)) { font-weight: 650; letter-spacing: -.015em; }
+  #pay .workspace-header .workspace-actions,#personal .pfHeader .row { gap: var(--pf-rect-gap); }
+
+  /* One material treatment for cards, reports, settings and the workbench chrome. */
+  #pay .glass:not(aside),#personal .glass:not(aside),
+  #pay .frRail,#personal .frRail,#pay .frSplit>section:not(.glass),
+  #pay .frFields>div,#personal .frFields>div,#modal {
+    background: var(--pane);
+    border: 1px solid var(--line);
+    border-radius: var(--pf-panel-radius);
+    box-shadow: var(--shadow);
+  }
+  #pay .glass:not(aside),#personal .glass:not(aside),#pay .frRail,#personal .frRail,
+  #pay>aside,#personal>aside {
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+  #modal { background: var(--solid); }
+  #modal::backdrop { background: rgba(12,26,51,.37); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  #pay .frFields>div,#personal .frFields>div,#pay .frFold,#personal .pfIdentity {
+    background: var(--pane);
+    border-radius: var(--pf-rect-radius);
+    box-shadow: none;
+  }
+  #pay .frFold summary { color: var(--ink); }
+  #pay .frFold[open]>summary { color: var(--active); }
+  #personal .drop { background: var(--pane); border: 1px dashed var(--line); color: var(--ink); border-radius: var(--pf-panel-radius); }
+  #personal .drop.over,#pay #slipDrop.over { outline: 2px dashed var(--pf-focus); border-color: var(--pf-focus); background: var(--wash); }
+  #personal .pfHead { background: var(--pane); }
+  #personal .pfIdentity,#personal .pfInfo,#pay #classic-math { background: var(--wash); border-color: var(--line); }
+  #personal .pfInfo,#personal .tip { border-radius: var(--pf-rect-radius); }
+  #pay #classic-math { color: var(--ink); }
+  #pay .metrics .metric,#personal .metrics .metric { overflow: hidden; }
+  #pay .metrics .hero,#personal .metrics .hero {
+    background: var(--wash); color: var(--ink); border-color: var(--line); border-left-color: var(--pf-action);
+  }
+  #pay .metrics strong,#personal .metrics strong { color: var(--active); font-weight: 750; letter-spacing: -.04em; }
+  #pay .metric .row,#personal .metric .row { color: var(--ink); font-weight: 650; }
+  #pay .metric svg,#personal .metric svg { color: var(--active); }
+  #pay .metrics .hero small,#personal .metrics .hero small { color: var(--soft); }
+  #personal .quickGrid { gap: 14px; }
+  #personal button.quickLink {
+    background: var(--pane); border-color: var(--line); border-radius: var(--pf-panel-radius);
+    box-shadow: var(--shadow); transition: background-color .14s ease, border-color .14s ease;
+  }
+  #personal button.quickLink:hover { background: var(--solid); border-color: var(--active); }
+  #personal .quickLink svg { color: var(--active); }
+  #personal .quickLink strong { color: var(--ink); font-size: 1.04rem; font-weight: 700; }
+  #personal .quickLink small { font-size: .85rem; line-height: 1.4; }
+
+  /* Form controls use the shared inset surface; action and selected-state typography stay legible. */
+  :is(#pay,#personal,#modal) :is(button:not(.person),input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,textarea):not(:where(.nav *, .langPair *, .frTabs *, .pfTabs *, .shelf *, .quickLink, .pfBrandToggle,.pfExpandedToggle,.pfDrawerOverlay,.paper *, .classic-paper *,#print *)) {
+    border-color: var(--line); background-color: var(--pf-control-surface); color: var(--ink);
+    box-shadow: inset 0 1px 0 var(--edge);
+  }
+  :is(#pay,#personal,#modal) button:not(.person):not(.primary):not(:where(.nav *, .langPair *, .frTabs *, .pfTabs *, .shelf *, .quickLink, .pfBrandToggle,.pfExpandedToggle,.pfDrawerOverlay,.paper *, .classic-paper *,#print *)):hover:not(:disabled) {
+    background-color: var(--wash); border-color: var(--line); color: var(--ink);
+  }
+  :is(#pay,#personal,#modal) button.flat:not(:where(.paper *, .classic-paper *,#print *)) {
+    background: transparent; color: var(--active); box-shadow: none;
+  }
+  #pay button.primary:not(#classic-header button),#pay #classic-header button,#pay.slipMode #actions button.primary,
+  #personal button.primary,#personal .drop .primary,#personal .pfGo .primary,#modal button.primary {
+    background: var(--pf-action); color: var(--pf-action-text); border-color: var(--pf-action);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 3px 9px rgba(0,79,184,.13);
+  }
+  #pay button.primary:not(#classic-header button):hover:not(:disabled),#pay #classic-header button:hover:not(:disabled),#pay.slipMode #actions button.primary:hover:not(:disabled),
+  #personal button.primary:hover:not(:disabled),#modal button.primary:hover:not(:disabled) {
+    background: var(--pf-action-hover); color: var(--pf-action-text); border-color: var(--pf-action-hover);
+  }
+  :is(#pay,#personal,#modal) :is(input[type=checkbox],input[type=radio],progress) { accent-color: var(--pf-action); }
+  :is(#pay,#personal,#modal) :is(button,a,input,select,textarea,summary):focus-visible:not(:where(.paper *, .classic-paper *,#print *)) {
+    outline: 2px solid var(--pf-focus); outline-offset: 2px;
+  }
+  :is(#pay,#personal) .nav button.on:focus-visible { outline: 2px solid var(--pf-action-text); outline-offset: -4px; }
+  :is(#pay,#personal,#modal) button:disabled { opacity: .52; cursor: not-allowed; }
+  :is(#pay,#personal,#modal) input::placeholder,:is(#pay,#personal,#modal) textarea::placeholder { color: var(--soft); opacity: .8; }
+  :is(#pay,#personal,#modal) input::file-selector-button {
+    color: var(--active); background: var(--wash); border: 1px solid var(--line); padding-inline: 9px; cursor: pointer;
+  }
+  #personal .pfForm .field label,#pay .classic-form label,#pay.slipMode .sMoney label span { color: var(--soft); font-size: .8375rem; line-height: 1.4; }
+  #personal .pfForm .field .row,#personal .pfForm .field .row>* { box-shadow: none; }
+  #personal .pfForm .field .row { background: var(--pf-control-surface); border-color: var(--line); }
+  #personal .pfForm .field .row>* { background: transparent; border: 0; }
+  #personal .pfForm .field .row>select { border-inline-start: 1px solid var(--line); color: var(--soft); }
+  #personal .pfForm .field .row:focus-within { outline: 2px solid var(--pf-focus); outline-offset: 1px; }
+  #pay.slipMode .sMoney input { background: var(--pf-control-surface); border-color: var(--line); color: var(--ink); }
+  #pay.slipMode .sRateManaged { background: var(--wash); border-color: var(--active); }
+  #pay.slipMode .sInputMissing { border-color: var(--active); }
+  #pay .frTabs,#personal .pfTabs,#personal .shelf {
+    background: var(--pane); border: 1px solid var(--line); border-radius: 999px; padding: 5px; gap: 4px;
+  }
+  #pay .frTabs button,#personal .pfTabs button,#personal .shelf button { border: 0; box-shadow: none; color: var(--soft); background: transparent; border-radius: 999px; }
+  #pay .frTabs button[aria-current=true],#personal .pfTabs button.selected,#personal .shelf button.on {
+    background: var(--pf-action); color: var(--pf-action-text); border: 0; font-weight: 650; box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  #pay .frTabs button:not([aria-current=true]):hover,#personal .pfTabs button:not(.selected):hover,#personal .shelf button:not(.on):hover { background: var(--wash); color: var(--ink); }
+  #pay .frWorkbookLink {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
+    background: var(--pf-action); color: var(--pf-action-text); border: 1px solid var(--pf-action);
+    border-radius: 999px; padding: 8px 16px; text-decoration: none; font-size: .875rem; font-weight: 650; max-width: 100%; text-align: center;
+  }
+  #pay .frWorkbookLink:hover { background: var(--pf-action-hover); }
+
+  /* Numeric work areas: keep the actual horizontal table scroller and sticky matrix heads. */
+  :is(#pay,#personal,#modal) table:not(:where(.paper table,.classic-paper table,#print table)) th { background: var(--frNav); color: var(--soft); font-weight: 650; }
+  :is(#pay,#personal,#modal) table:not(:where(.paper table,.classic-paper table,#print table)) td { border-color: var(--line); }
+  :is(#pay,#personal,#modal) table:not(:where(.paper table,.classic-paper table,#print table)) tbody tr:hover { background: var(--wash); }
+  #pay #ledger thead,#pay #ledger tfoot { background: var(--frNav); }
+  #pay .mxScroll thead th,#pay .mxScroll tbody th { background: var(--frNav); }
+  #pay #ledger .person { color: var(--ink); }
+  #pay #ledger .person:hover { color: var(--active); }
+  #pay #ledger .avatar { border: 1px solid rgba(28,48,77,.10); }
+  #pay .emptyPF { border-radius: var(--pf-panel-radius); }
+  #pay .emptyPF p { color: var(--soft); }
+  #toast:not(:empty) { background: var(--ink); color: var(--solid); box-shadow: 0 6px 18px rgba(9,20,40,.16); border-radius: 14px; }
+
+  @media (max-width: 1120px) {
+    :is(#pay,#personal).pfDrawerOpen>aside { border-radius: 0 22px 22px 0; background: var(--solid); }
+  }
+  @media (max-width: 740px) {
+    html { --pf-control-size: 44px; --pf-rect-gap: 8px; --pf-panel-radius: 16px; }
+    body { background-attachment: scroll; }
+    #pay .workspace-heading h1,#pay #title,#personal .pfHeader h1 { font-size: clamp(21px,5vw,27px); }
+    #pay .glass:not(aside),#personal .glass:not(aside),#pay .frRail,#personal .frRail,
+    #pay>aside,#personal>aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    #pay .frWorkbookLink { min-height: 44px; }
+    #pay .frTabs,#personal .pfTabs,#personal .shelf { max-width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(#pay,#personal,#modal) button { transition: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    #pay .glass:not(aside),#personal .glass:not(aside),#pay .frRail,#personal .frRail,
+    #pay>aside,#personal>aside { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (forced-colors: active) {
+    :is(#pay,#personal,#modal) :is(button,a,input,select,textarea,summary):focus-visible { outline: 2px solid Highlight; }
+    #pay .nav button.on,#personal .nav button.on { background: Highlight; color: HighlightText; }
+  }
+}
